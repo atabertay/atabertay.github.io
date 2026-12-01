@@ -16,6 +16,7 @@ Full list under [Research](research.qmd#policy-reports-and-book-chapters).
 
 ## Columns and blog posts
 
+- "The persistent financial development bridge between advanced and developing economies" (with Erik Feyen, Davide S. Mare and Jose Marzluf), *VoxEU*, 2026. [Link](https://cepr.org/voxeu/columns/persistent-financial-development-bridge-between-advanced-and-developing-economies)
 - "Market Discipline," *All About Finance*, World Bank, 2019. [Link](https://blogs.worldbank.org/allaboutfinance/market-discipline)
 - "The revaluation of international banks following the crisis," *VoxEU*, 2018. [Link](https://voxeu.org/article/revaluation-international-banks-following-crisis)
 - "The transmission of real estate shocks through multinational banks," *All About Finance*, World Bank, 2017. [Link](https://blogs.worldbank.org/allaboutfinance/transmission-real-estate-shocks-through-multinational-banks)
