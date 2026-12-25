@@ -115,7 +115,7 @@ dash.calc('change', {
 });
 dash.calc('summary', {
   title: 'Summary of the comparison',
-  description: 'For the selected source: the richest 5% share, average income (per household, person or adult) and the number of groups that gained.',
+  description: 'For the selected source: the highest-income 5% share, average income (per household, person or adult) and the number of groups that gained.',
   inputs: ['real'],
   fn: (real) => {
     const p = dash.params(), year = p.year === 'latest' ? Math.max(...real.map((r) => r.year)) : +p.year, from = p.base === 'prev' ? year - 1 : +p.base;
@@ -136,7 +136,7 @@ const params = () => {
 const START = {tuik: 2005, person: 2005, wid: 2002};
 const minYear = (base, source = params().source) => base === 'prev' ? START[source] + 1 : Math.max(START[source], +base) + 1;
 // Language: ?lang=tr in the address opens the page in Turkish; the choice is remembered in the browser.
-const TITLES = {en: 'Who gained and who lost in Türkiye, by income group', tr: 'Türkiye’de gelir gruplarına göre kim kazandı, kim kaybetti?'};
+const TITLES = {en: 'How has Türkiye’s income distribution changed?', tr: 'Türkiye’de gelir dağılımı nasıl değişti?'};
 let lang = new URLSearchParams(location.search).get('lang');
 if (!(lang in TITLES)) { try { lang = localStorage.getItem('incomes-lang'); } catch { lang = null; } }
 if (!(lang in TITLES)) lang = 'en';
@@ -144,11 +144,15 @@ const TR = () => lang === 'tr';
 const t = (en, tr) => TR() ? tr : en;
 const num = (v, d = 0) => v.toLocaleString(TR() ? 'tr-TR' : 'en-US', {minimumFractionDigits: d, maximumFractionDigits: d});
 const percent = (v, d) => TR() ? '%' + num(v, d) : num(v, d) + '%';
-const sign = (v, s) => (v > 0 ? '+' : v < 0 ? '−' : '') + s;
+// One rule for rise, fall and no change, used by the headline, bars, labels and table.
+const dir = (v) => v > 1e-9 ? 1 : v < -1e-9 ? -1 : 0;
+const sign = (v, s) => ['−', '', '+'][dir(v) + 1] + s;
+// TÜİK gives most shares to three decimals only from 2023 incomes on.
+const places = () => { const p = params(); return p.source === 'wid' || Math.min(p.from, p.year) >= 2023 ? 3 : 2; };
 const compact = (a) => a >= 999500 ? num(a / 1e6, 2) + t('M', ' mn') : num(a / 1e3, a >= 9999.5 ? 0 : 1) + t('K', ' bin');
 const short = (view, v) => {
   const a = Math.abs(v);
-  if (view === 'share') return a < 0.005 ? num(0, 2) : sign(v, num(a, 2));
+  if (view === 'share') return dir(v) && +a.toFixed(places()) === 0 ? '≈0' : sign(v, num(a, places()));
   if (view === 'tl') return sign(v, compact(a));
   return sign(v, a >= 9999.5 ? num(a / 1e3, 1) + t('K', ' bin') : num(a));
 };
@@ -156,13 +160,14 @@ const axis = (view, v) => {
   const a = Math.abs(v), s = v < 0 ? '−' : '', dec = (x) => +x.toFixed(2) === Math.round(x) ? 0 : +x.toFixed(2) === +x.toFixed(1) ? 1 : 2;
   return s + (a >= 1e6 ? num(a / 1e6, dec(a / 1e6)) + t('M', ' mn') : a >= 1e3 ? num(a / 1e3, dec(a / 1e3)) + t('K', ' bin') : num(a));
 };
-const level = (view, v) => view === 'share' ? percent(v, 2) : view === 'tl' ? num(v) + ' TL' : t('$' + num(v), num(v) + ' $');
-const full = (view, v) => view === 'share' ? short(view, v) : sign(v, level(view, Math.abs(v)));
-const pct = (v) => sign(v, percent(Math.abs(v), 1));
-const name = (g) => g === 1 ? t('Poorest 5%', 'En yoksul %5') : g === 20 ? t('Richest 5%', 'En zengin %5') : t(`Group ${g} of 20`, `20 grubun ${g}. grubu`);
+const level = (view, v) => view === 'share' ? percent(v, places()) : view === 'tl' ? num(v) + ' TL' : t('$' + num(v), num(v) + ' $');
+const tiny = (v, s) => dir(v) > 0 ? t(`up <${s}`, `<${s} artış`) : t(`down <${s}`, `<${s} azalış`);
+const full = (view, v) => view === 'share' ? (short(view, v) === '≈0' ? tiny(v, num(10 ** -places(), places())) : short(view, v)) : sign(v, level(view, Math.abs(v)));
+const pct = (v) => dir(v) && Math.abs(v) < 0.05 ? tiny(v, percent(0.1, 1)) : sign(v, percent(Math.abs(v), 1));
+const name = (g) => g === 1 ? t('Lowest-income 5%', 'En düşük gelirli %5') : g === 20 ? t('Highest-income 5%', 'En yüksek gelirli %5') : t(`Group ${g} of 20`, `20 grubun ${g}. grubu`);
 const moved = (v) => {
   const n = percent(Math.abs(v), 1);
-  if (Math.abs(v) < 0.05) return t('unchanged', 'değişmedi');
+  if (Math.abs(v) < 0.05) return dir(v) ? t('almost unchanged', 'neredeyse değişmedi') : t('unchanged', 'değişmedi');
   return v > 0 ? t(`up ${n}`, `${n} arttı`) : t(`down ${n}`, `${n} azaldı`);
 };
 dash.draw('stamp', (el) => {
@@ -176,12 +181,35 @@ const word = (n, f) => dash.draw(n, (el) => { const s = sum(); el.textContent = 
 word('topShare', (s) => percent(s.top_share, 2));
 word('topMove', (s) => {
   const v = s.top_change, n = num(Math.abs(v), 2);
-  if (Math.abs(v) < 0.005) return t('unchanged', 'değişmedi');
+  if (Math.abs(v) < 0.005) return dir(v) ? t('almost unchanged', 'neredeyse değişmedi') : t('unchanged', 'değişmedi');
   return v > 0 ? t(`up ${n} points`, `${n} puan arttı`) : t(`down ${n} points`, `${n} puan azaldı`);
 });
 word('avg', (s, p) => level(p.view, s.average));
 word('avgMove', (s) => moved(s.average_pct));
 word('gained', (s) => String(s.gained));
+// Turkish needs a different ending for each number: 13’ünün, 14’ünün, 16’sının.
+const ENDS = ['', 'inin', 'sinin', 'ünün', 'ünün', 'inin', 'sının', 'sinin', 'inin', 'unun', 'unun', 'inin', 'sinin', 'ünün', 'ünün', 'inin', 'sının', 'sinin', 'inin', 'unun'];
+word('gainedTr', (s, p) => {
+  const n = s.gained, what = p.view === 'share' ? 'payı' : 'ortalama reel geliri';
+  return n === 0 ? `Hiçbir gelir grubunun ${what} artmadı.` : n === 20 ? `20 gelir grubunun tamamının ${what} arttı.` : `20 gelir grubundan ${n}’${ENDS[n]} ${what} arttı.`;
+});
+const medianName = () => params().source === 'wid' ? t('Estimated median', 'Tahmini medyan') : t('Median', 'Medyan');
+dash.draw('medianName', (el) => { el.textContent = medianName(); });
+// Growth of the average between two years: nominal, consumer prices, real, and with WID's own price index.
+const growth = (from, to) => {
+  const {source} = params(), prices = (y) => +dash.data('deflators').data.find((r) => +r.income_year === y).cpi_turkiye_2010;
+  const wid = (y, k) => +dash.data('wid').data.find((r) => +r.year === y && r.percentile === k).value;
+  const mean = (y) => source === 'wid' ? wid(y, 'p0p100') * wid(y, 'price_index') : +dash.data(source).data.find((r) => +r.income_year === y).mean_all_tl;
+  const up = (f) => 100 * (f(to) / f(from) - 1);
+  return {nominal: () => up(mean), prices: () => up(prices), real: () => up((y) => mean(y) / prices(y)), own: () => up((y) => wid(y, 'p0p100')), widReal: () => up((y) => wid(y, 'p0p100') * wid(y, 'price_index') / prices(y))};
+};
+for (const [n, k] of [['nom23', 'nominal'], ['cpi23', 'prices'], ['real23', 'real'], ['own23', 'own']]) dash.draw(n, (el) => { el.textContent = percent(growth(2022, 2023)[k](), 1); });
+for (const [n, k] of [['ownLong', 'own'], ['cpiLong', 'widReal']]) dash.draw(n, (el) => { el.textContent = percent(growth(2002, lastYear('wid'))[k](), 0); });
+dash.draw('widLast', (el) => { el.textContent = lastYear('wid'); });
+dash.draw('tableUnit', (el) => {
+  const p = params(), y = lastPrice();
+  el.textContent = p.view === 'share' ? t('Share of total income, %. The change is in percentage points.', 'Toplam gelirden alınan pay, %. Değişim yüzde puan cinsindendir.') : p.view === 'tl' ? t(`Average annual income, TL at ${y} prices.`, `Ortalama yıllık gelir, ${y} fiyatlarıyla TL.`) : t(`Average annual income, US$ at ${y} prices.`, `Ortalama yıllık gelir, ${y} fiyatlarıyla ABD doları.`);
+});
 const mid = (n, f) => dash.draw(n, (el) => { const d = dash.data('median'), s = d.status === 'ok' && d.data ? d.data[0] : null; el.textContent = s ? f(s, params()) : '—'; });
 mid('median', (s, p) => level(p.view === 'usd' ? 'usd' : 'tl', s.median));
 mid('medianMove', (s) => moved(s.median_pct));
@@ -200,7 +228,7 @@ dash.draw('line', {
     const y = d3.scaleLinear().domain([0, d3.max(rows, (r) => r[keys[0][0]])]).nice(5).range([H - 30, 22]);
     const text = (v) => unit === 'usd' ? t('$' + axis(unit, v), axis(unit, v) + ' $') : axis(unit, v);
     svg.selectAll('*').remove();
-    svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('aria-label', t(`Median and average real income by year, ${rows[0].year} to ${lastYear(params().source)}.`, `Yıllara göre medyan ve ortalama reel gelir, ${rows[0].year}–${lastYear(params().source)}.`));
+    svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('aria-label', t(`${medianName()} and average real income by year, ${rows[0].year} to ${lastYear(params().source)}.`, `Yıllara göre ${medianName().toLocaleLowerCase('tr')} ve ortalama reel gelir, ${rows[0].year}–${lastYear(params().source)}.`));
     const ml = TR() ? 62 : 48, x = d3.scaleLinear().domain([rows[0].year, lastYear(params().source)]).range([ml, W - 14]);
     for (const v of y.ticks(5)) {
       svg.append('line').attr('x1', ml).attr('x2', W).attr('y1', y(v)).attr('y2', y(v)).style('stroke', 'var(--cds-chart-grid, var(--color-border-line))');
@@ -216,13 +244,14 @@ dash.draw('line', {
       const [px] = d3.pointer(ev, el), yr = Math.max(rows[0].year, Math.min(lastYear(params().source), Math.round(x.invert(px)))), r = rows.find((q) => q.year === yr);
       tip.selectAll('*').remove();
       tip.append('b').text(yr);
-      for (const [n, k] of [[t('Median', 'Medyan'), keys[1][0]], [t('Average', 'Ortalama'), keys[0][0]]]) { const s = tip.append('span'); s.append('span').text(n); s.append('span').text(level(unit, r[k])); }
+      for (const [n, k] of [[medianName(), keys[1][0]], [t('Average', 'Ortalama'), keys[0][0]]]) { const s = tip.append('span'); s.append('span').text(n); s.append('span').text(level(unit, r[k])); }
       tip.style('left', Math.max(0, Math.min(W - 216, x(yr) < W / 2 ? x(yr) + 14 : x(yr) - 230)) + 'px').style('top', '24px').style('opacity', 1);
     });
   },
 });
 dash.draw('year', (el) => { el.textContent = params().year; });
-dash.draw('priceYear', (el) => { const d = dash.data('deflators'); el.textContent = d.status === 'ok' ? Math.max(...d.data.map((r) => +r.income_year)) : '—'; });
+const lastPrice = () => Math.max(...dash.data('deflators').data.map((r) => +r.income_year));
+dash.draw('priceYear', (el) => { el.textContent = lastPrice(); });
 dash.draw('from', (el) => { el.textContent = params().from; });
 
 dash.draw('base', (el) => {
@@ -237,20 +266,21 @@ dash.draw('slider', {
   mount(el) {
     const s = document.createElement('input');
     Object.assign(s, {type: 'range', id: 'iv-year', step: '1'});
-    s.setAttribute('aria-label', t('Income year', 'Gelir yılı'));
     s.addEventListener('input', () => { stop(); dash.setParams({year: Math.max(+s.value, minYear(params().base))}); });
     el.append(s);
     return s;
   },
-  update(el, s) { const p = params(); s.min = START[p.source] + 1; s.max = lastYear(params().source); s.value = p.year; },
+  update(el, s) { const p = params(); s.min = START[p.source] + 1; s.max = lastYear(params().source); s.value = p.year; s.setAttribute('aria-label', t('Income year', 'Gelir yılı')); },
 });
 
+const hint = () => { const s = document.querySelector('.iv-scroll'); document.querySelector('.iv-swipe').hidden = s.scrollWidth <= s.clientWidth + 1; };
 dash.draw('rows', (el) => {
-  const d = dash.data('change'), p = params();
+  const d = dash.data('change'), p = params(), plain = (v) => num(v, p.view === 'share' ? places() : 0);
   const rows = d.status === 'ok' ? d.data : [];
   d3.select(el).selectAll('tr').data(rows).join('tr').attr('data-key', (r) => r.group)
-    .selectAll('td').data((r) => [r.group === 1 ? t('1 (poorest)', '1 (en yoksul)') : r.group === 20 ? t('20 (richest)', '20 (en zengin)') : String(r.group), level(p.view, r.before), level(p.view, r.now), full(p.view, r.change), pct(r.pct)])
+    .selectAll('td').data((r) => [r.group === 1 ? t('1 (lowest)', '1 (en düşük)') : r.group === 20 ? t('20 (highest)', '20 (en yüksek)') : String(r.group), plain(r.before), plain(r.now), p.view === 'share' ? full(p.view, r.change) : sign(r.change, plain(Math.abs(r.change))), pct(r.pct)])
     .join('td').text((v) => v);
+  hint();
 });
 
 const cascade = (rows) => { let c = 0; return rows.map((r) => { const a = c; c += r.change; return {...r, a, b: c}; }); };
@@ -292,14 +322,16 @@ dash.draw('chart', {
     m.grid.selectAll('text').data(ticks).join('text').attr('class', 'tick').attr('x', ml - 8).attr('y', y).attr('dy', '.32em').attr('text-anchor', 'end').text(tickText);
     m.zero.attr('x1', ml).attr('x2', W).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--color-fg)').style('stroke-opacity', 0.55);
     const top = (r) => y(Math.max(r.a, r.b)), h = (r) => Math.max(1.5, Math.abs(y(r.a) - y(r.b)));
+    document.getElementById('key-same').hidden = rows.every((r) => dir(r.change));
     go(m.bars.selectAll('rect').data(rows, (r) => r.group).join((e) => e.append('rect').attr('y', y(0)).attr('height', 0)).attr('rx', 2))
-      .attr('x', (r) => x(r.group)).attr('width', bw).attr('y', top).attr('height', h).style('fill', (r) => r.change < 0 ? 'var(--down)' : 'var(--up)');
+      .attr('x', (r) => x(r.group)).attr('width', bw).attr('y', top).attr('height', h).style('fill', (r) => ['var(--down)', 'var(--same)', 'var(--up)'][dir(r.change) + 1]);
     const place = (r) => { const cx = x(r.group) + bw / 2, up = r.change >= 0, cy = up ? top(r) - 7 : top(r) + h(r) + 7; return `translate(${cx},${cy}) rotate(${flat ? 0 : -90})`; };
     go(m.vals.selectAll('text').data(rows, (r) => r.group).join('text').attr('class', 'val')
       .attr('text-anchor', (r) => flat ? 'middle' : r.change >= 0 ? 'start' : 'end')
-      .attr('dy', (r) => flat ? (r.change >= 0 ? 0 : '.75em') : '.34em').text((r) => short(p.view, r.change))).attr('transform', place);
+      .attr('dy', (r) => flat ? (r.change >= 0 ? 0 : '.75em') : '.34em').text((r) => step >= 17 || r.group === 1 || r.group === 20 ? short(p.view, r.change) : '')).attr('transform', place);
+    document.getElementById('note-tap').hidden = step >= 17;
     m.x.selectAll('text.n').data(rows).join('text').attr('class', 'n tick').attr('text-anchor', 'middle').attr('x', (r) => x(r.group) + bw / 2).attr('y', H - 28).text((r) => step < 17 && r.group % 2 === 0 && r.group < 20 ? '' : step < 17 && r.group === 19 ? '' : r.group);
-    m.x.selectAll('text.e').data([[name(1), ml, 'start'], [name(20), W, 'end']]).join('text').attr('class', 'e tick').attr('x', (e) => e[1]).attr('text-anchor', (e) => e[2]).attr('y', H - 8).text((e) => e[0]);
+    m.x.selectAll('text.e').data((step < 17 ? [[t('Lowest 5%', 'En düşük %5'), ml, 'start'], [t('Highest 5%', 'En yüksek %5'), W, 'end']] : [[name(1), ml, 'start'], [name(20), W, 'end']])).join('text').attr('class', 'e tick').attr('x', (e) => e[1]).attr('text-anchor', (e) => e[2]).attr('y', H - 8).text((e) => e[0]);
     const show = (ev, r) => {
       m.tip.selectAll('*').remove();
       m.tip.append('b').text(name(r.group));
@@ -344,15 +376,19 @@ dash.onData(() => {
   document.title = `${TITLES[lang]} – Ata Can Bertay`;
   document.querySelectorAll('.quarto-title h1.title').forEach((h) => { h.textContent = TITLES[lang]; h.lang = lang; });
   each('[data-lang-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.langSet === lang)));
+  document.querySelectorAll('.iv, .iv-credit').forEach((e) => { e.lang = lang; });
+  each('[data-aria-en]', (e) => e.setAttribute('aria-label', e.getAttribute('data-aria-' + lang)));
   const p = params();
   each('[data-view], [data-src]', (e) => {
     const {view, src} = e.dataset;
-    e.hidden = (view && !view.split(' ').includes(p.view)) || (src && src !== p.source) || false;
+    e.hidden = (view && !view.split(' ').includes(p.view)) || (src && !src.split(' ').includes(p.source)) || false;
   });
   each('[data-source-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.sourceSet === p.source)));
   each('[data-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.set === p.view)));
   each('#iv-fit', (c) => { c.checked = !p.fit; });
 });
+
+document.getElementById('numbers').addEventListener('toggle', hint);
 
 window.dash = dash; // for trying things out in the browser console
 dash.start();

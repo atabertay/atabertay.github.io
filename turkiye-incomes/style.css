@@ -1,5 +1,5 @@
 /* Styles for the income page only */
-.iv{--color-fg:#1f2328;--color-fg-muted:#5b6470;--color-bg:#fff;--color-panel:#fff;--color-border-line:#e3e6ea;--cds-text-secondary:#5b6470;--cds-chart-grid:#e3e6ea;--cds-shadow-popover:0 4px 16px rgba(31,35,40,.14);--up:#2a68b8;--down:#e0803a;margin:0 0 28px;color:var(--color-fg);font-family:inherit;font-size:16px;line-height:1.5}
+.iv{--color-fg:#1f2328;--color-fg-muted:#5b6470;--color-bg:#fff;--color-panel:#fff;--color-border-line:#e3e6ea;--cds-text-secondary:#5b6470;--cds-chart-grid:#e3e6ea;--cds-shadow-popover:0 4px 16px rgba(31,35,40,.14);--up:#2a68b8;--down:#e0803a;--same:#8a929c;margin:0 0 28px;color:var(--color-fg);font-family:inherit;font-size:16px;line-height:1.5}
 .iv h1.iv-title{font-family:inherit;font-weight:400;font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
 .iv p.iv-lead{font-size:18px;margin:0 0 22px;max-width:62ch}
 .iv-lead b{font-weight:600}
@@ -58,3 +58,9 @@ body:not(.iv-tr) .iv .tr,body:not(.iv-tr) .iv-credit .tr,body.iv-tr .iv .en,body
 .iv-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;margin-bottom:14px}
 .iv p.iv-stamp{font-size:14px;color:var(--color-fg-muted);margin:0}
 .iv-lang button{min-height:40px;font-size:14px}
+
+.iv p.iv-key-note{color:var(--color-fg)}
+.iv p.iv-unit{margin:4px 0 8px}
+.iv p.iv-swipe{margin:0 0 8px}
+.iv-table th:first-child,.iv-table td:first-child{position:sticky;left:0;background:var(--color-panel)}
+@media (max-width:460px){.iv-table{font-size:13px}.iv-table th,.iv-table td{padding:6px 5px}}
