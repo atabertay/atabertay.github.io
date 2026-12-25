@@ -5,6 +5,7 @@ project:
     - files/
     - images/icons/
     - firm-automation/
+    - turkiye-incomes/
 
 website:
   title: "Ata Can Bertay"
