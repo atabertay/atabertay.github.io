@@ -1,0 +1,13 @@
+/* Styles for the output gap page, on top of turkiye-incomes/style.css */
+.iv{--real:#b5382a;--band:#f3dcd8}
+.og-key{flex-wrap:wrap;gap:4px 16px}
+.og-key .og-dash,.og-key .og-thin{height:0;width:18px;border-radius:0;vertical-align:4px;border-top:2px solid #2a68b8}
+.og-key .og-dash{border-top-style:dashed}
+.og-chart{touch-action:pan-y}
+.og-now{min-width:88px;text-align:right}
+.og-events{list-style:none;counter-reset:e;padding:0;margin:12px 0 4px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 20px;font-size:14px;color:var(--color-fg-muted)}
+.og-events li{counter-increment:e;display:flex;gap:8px}
+.og-events li::before{content:counter(e);flex:none;width:18px;height:18px;border-radius:50%;background:#59636f;color:#fff;font-size:11.5px;line-height:18px;text-align:center;margin-top:1px}
+.iv-line.og-errors{min-height:300px}
+.og-errors g[role=button]{cursor:pointer}
+@media (max-width:460px){.iv-seg button[data-mode]{padding:0 11px}}

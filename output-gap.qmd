@@ -1,0 +1,43 @@
+---
+title: "Output gap: forecasts and outcomes since the U-turn"
+description: "How the Central Bank of Türkiye’s output gap forecasts in each Inflation Report since late 2023 compare with its latest estimate."
+page-layout: full
+---
+
+```{=html}
+<link rel="stylesheet" href="turkiye-incomes/style.css">
+<link rel="stylesheet" href="output-gap/style.css">
+<p class="iv-credit iv-back"><a href="tools.html"><span class="en" lang="en">← All tools</span><span class="tr" lang="tr">← Tüm araçlar</span></a></p>
+<div class="iv" id="gap">
+  <div class="iv-top"><p class="iv-stamp" id="og-stamp">—</p>
+    <div class="iv-seg iv-lang" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" lang="en" aria-pressed="true">English</button><button type="button" data-lang-set="tr" lang="tr" aria-pressed="false">Türkçe</button></div></div>
+  <p class="iv-lead" id="og-lead" aria-live="polite">—</p>
+  <div class="iv-bar"><div class="iv-seg" role="group" id="og-modes"><button type="button" data-mode="all"><span class="en" lang="en">All reports</span><span class="tr" lang="tr">Tüm raporlar</span></button><button type="button" data-mode="year"><span class="en" lang="en">One per year</span><span class="tr" lang="tr">Yılda bir</span></button><button type="button" data-mode="latest"><span class="en" lang="en">Latest only</span><span class="tr" lang="tr">Yalnızca son</span></button></div></div>
+  <section class="iv-card">
+    <div class="iv-head"><h2 class="iv-h"><span class="en" lang="en">Output gap, % of potential GDP</span><span class="tr" lang="tr">Çıktı açığı, potansiyel GSYH’nin yüzdesi</span></h2>
+      <div class="iv-key og-key"><span><i style="background:var(--real)"></i><span class="en" lang="en">Outcome (latest estimate)</span><span class="tr" lang="tr">Gerçekleşme (en son tahmin)</span></span><span><i style="background:var(--band)"></i><span class="en" lang="en">Range of indicators</span><span class="tr" lang="tr">Göstergelerin aralığı</span></span><span><i class="og-dash"></i><span class="en" lang="en">Forecast</span><span class="tr" lang="tr">Tahmin</span></span><span><i class="og-thin"></i><span class="en" lang="en">Estimate at the time</span><span class="tr" lang="tr">O günkü tahmin</span></span></div></div>
+    <div class="iv-chart og-chart" id="og-chart"></div>
+    <div class="iv-time"><button type="button" class="iv-play" id="og-play">—</button><div class="iv-slide"><input type="range" id="og-step" min="0" step="1"></div><span class="iv-now og-now" id="og-now">—</span></div>
+    <p class="iv-note"><span class="en" lang="en">Move the slider to follow one Inflation Report at a time. In the full view, lighter lines are older reports.</span><span class="tr" lang="tr">Raporları tek tek izlemek için kaydırıcıyı hareket ettirin. Tümü gösterilirken açık renkli çizgiler daha eski raporlardır.</span></p>
+    <ol class="og-events"><li><span class="en" lang="en">May 2023: general election</span><span class="tr" lang="tr">Mayıs 2023: genel seçim</span></li><li><span class="en" lang="en">June 2023: Mehmet Şimşek becomes finance minister, the start of the U-turn</span><span class="tr" lang="tr">Haziran 2023: Mehmet Şimşek’in bakanlığa atanması, politika dönüşünün başlangıcı</span></li><li><span class="en" lang="en">March 2024: local elections</span><span class="tr" lang="tr">Mart 2024: yerel seçimler</span></li><li><span class="en" lang="en">Late February 2026: US–Israel war on Iran begins</span><span class="tr" lang="tr">Şubat 2026 sonu: ABD/İsrail–İran savaşının başlaması</span></li><li><span class="en" lang="en">March–May 2028: next election window</span><span class="tr" lang="tr">Mart–Mayıs 2028: sonraki seçim dönemi</span></li></ol>
+  </section>
+  <section class="iv-card iv-mid">
+    <h2 class="iv-h"><span class="en" lang="en">How far off was each report?</span><span class="tr" lang="tr">Her rapor ne kadar yanıldı?</span></h2>
+    <p class="iv-midlead" id="og-miss">—</p>
+    <div class="iv-line og-errors" id="og-errors"></div>
+    <p class="iv-note"><span class="en" lang="en">Forecast minus outcome, percentage points, average of the first four forecast quarters. Below zero: the CBRT expected weaker demand than it now estimates. Lighter bars cover fewer than four quarters.</span><span class="tr" lang="tr">Tahmin eksi gerçekleşme, yüzde puan, tahmin edilen ilk dört çeyreğin ortalaması. Sıfırın altı: TCMB, talebin bugün tahmin ettiğinden daha zayıf olacağını öngörmüş. Açık renkli çubuklar dört çeyrekten azını kapsar.</span></p>
+  </section>
+  <div class="iv-more"><details><summary><span class="en" lang="en">How I built this</span><span class="tr" lang="tr">Nasıl hazırladım?</span></summary>
+      <ul>
+        <li><span class="en" lang="en">The output gap is the difference between what the economy produces and what it can produce without adding to inflation, as a percentage of the second. A negative gap means weak demand, which helps bring inflation down.</span><span class="tr" lang="tr">Çıktı açığı, ekonominin ürettiği ile enflasyonu artırmadan üretebileceği (potansiyel) düzey arasındaki farkın potansiyele oranıdır. Negatif açık, talebin zayıf olduğu ve enflasyonun düşmesine yardım ettiği anlamına gelir.</span></li>
+        <li><span class="en" lang="en">The forecasts come from Chart 3.2.3 of each Inflation Report. The CBRT does not publish the numbers behind this chart, so I read them from the lines in the PDF files and scaled them with the axis labels. Report 2026-IV redraws the path of report 2026-III, and my two readings of that path agree to within 0.01 points.</span><span class="tr" lang="tr">Tahminler, her Enflasyon Raporu’ndaki Grafik 3.2.3’ten geliyor. TCMB bu grafiğin verilerini yayımlamıyor. Bu yüzden değerleri PDF dosyalarındaki çizgilerden okudum ve eksen etiketleriyle ölçekledim. 2026-IV raporu 2026-III raporunun patikasını yeniden çiziyor ve bu patikayı iki ayrı okumam 0,01 puan içinde örtüşüyor.</span></li>
+        <li><span class="en" lang="en">The outcome is the average of the CBRT’s own output gap indicators in the latest report (Chart 2.4.13), and the band runs from the lowest indicator to the highest. Nobody observes the output gap directly, so the “outcome” is an estimate too.</span><span class="tr" lang="tr">Gerçekleşme, TCMB’nin en son raporundaki çıktı açığı göstergelerinin ortalamasıdır (Grafik 2.4.13). Bant, en düşük göstergeden en yükseğe uzanır. Çıktı açığı doğrudan gözlenemez, bu yüzden “gerçekleşme” de bir tahmindir.</span></li>
+        <li><span class="en" lang="en">The CBRT revises the past a lot. Report 2024-III put the first quarter of 2024 at 3.1%. The latest report puts it at 1.5%. Part of each forecast error therefore comes from revisions, not from the forecast itself.</span><span class="tr" lang="tr">TCMB geçmişe ilişkin tahminlerini önemli ölçüde güncelliyor. 2024-III raporu 2024’ün ilk çeyreği için %3,1 diyordu, en son rapor %1,5 diyor. Bu yüzden tahmin hatalarının bir kısmı tahminin kendisinden değil, bu güncellemelerden kaynaklanıyor.</span></li>
+        <li><span class="en" lang="en">The error is the forecast minus the latest estimate, averaged over the first four quarters that the report forecasts. The most recent reports have fewer quarters to compare, and the chart shows them in a lighter shade.</span><span class="tr" lang="tr">Hata, tahmin ile en son gerçekleşme tahmini arasındaki farkın, raporun öngördüğü ilk dört çeyrekteki ortalamasıdır. En yeni raporlarda karşılaştırılacak çeyrek sayısı daha azdır ve grafik bunları daha açık renkle gösterir.</span></li>
+        <li><span class="en" lang="en">Report 2023-III is missing because its chart is an image. I add each new report by hand, because the numbers exist only as a chart.</span><span class="tr" lang="tr">2023-III raporu yok, çünkü grafiği bir resim olarak yayımlanmış. Veriler yalnızca grafik olarak yayımlandığı için her yeni raporu elle ekliyorum.</span></li>
+      </ul></details></div>
+</div>
+<script src="turkiye-incomes/d3.min.js"></script>
+<script src="output-gap/app.js"></script>
+<p class="iv-credit"><span class="en" lang="en">Data: my readings of the charts in the <a href="https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Publications/Reports/Inflation+Report/">Inflation Reports</a> of the Central Bank of the Republic of Türkiye. The CBRT has not checked them.</span><span class="tr" lang="tr">Veri: Türkiye Cumhuriyet Merkez Bankası <a href="https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Yayinlar/Raporlar/Enflasyon+Raporu/">Enflasyon Raporları</a>’ndaki grafiklerden benim okumalarım. TCMB bu değerleri kontrol etmemiştir.</span></p>
+```
