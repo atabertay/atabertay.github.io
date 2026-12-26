@@ -1,10 +1,14 @@
 # Refreshes the data behind the banking sector monitor.
 # BDDK adds a week about a week after it ends and a month about five weeks after; on other days the run finds nothing new.
+# Interest rates come from the central bank's EVDS every Thursday and need the repository secret EVDS_KEY.
 # To run it: Actions tab > Update bank data > Run workflow.
 name: Update bank data
 
 on:
   workflow_dispatch:
+  push:
+    branches: [bank-rates]
+    paths: ['scripts/update_rates.py']
   schedule:
     - cron: "17 13 * * 1-5"
 
@@ -23,6 +27,12 @@ jobs:
           python-version: "3.12"
       - run: ./scripts/bddk_cert.sh "$RUNNER_TEMP/bddk.pem"
       - run: SSL_CERT_FILE="$RUNNER_TEMP/bddk.pem" python scripts/update_banks.py
+      - name: Interest rates
+        id: rates
+        continue-on-error: true  # a problem here must not hold back the bank data
+        env:
+          EVDS_KEY: ${{ secrets.EVDS_KEY }}
+        run: python scripts/update_rates.py
       - name: Save and publish if anything changed
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,3 +44,6 @@ jobs:
           git commit -m "Update bank data"
           git push
           if [ "$GITHUB_REF_NAME" = main ]; then gh workflow run publish.yml --ref main; fi
+      - name: Report a problem with the interest rates
+        if: steps.rates.outcome == 'failure'
+        run: echo "The interest rates were not updated. See the step 'Interest rates'." && exit 1
