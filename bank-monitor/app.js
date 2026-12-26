@@ -188,6 +188,20 @@ const RATE = {
   personal: ['Personal loans', 'İhtiyaç kredisi', '#d0701a'], housing: ['Housing loans', 'Konut kredisi', '#3a9a78'], vehicle: ['Vehicle loans', 'Taşıt kredisi', '#8a4fa3'], commercial: ['Commercial loans', 'Ticari krediler', '#1f5fb0'],
   deposit: ['Lira deposits', 'TL mevduat', '#1f2328'], funding: ['Central bank’s average funding cost', 'TCMB ortalama fonlama maliyeti', '#b03a5b'], policy: ['Policy rate', 'Politika faizi', '#8a939d'],
 };
+// What to take off the interest rate. The surveys ask what consumer inflation will be 12 months ahead.
+const INFLATION = {
+  market: {en: ['Market participants', 'what market participants expect'], tr: ['Piyasa katılımcıları', 'piyasa katılımcılarının beklentisiyle'], color: '#1f5fb0', note: ['The central bank asks experts from the financial and real sectors what they expect inflation to be in 12 months.', 'Merkez Bankası, finans ve reel sektör uzmanlarına 12 ay sonrası için enflasyon beklentilerini soruyor.']},
+  firms: {en: ['Firms', 'what firms expect'], tr: ['Reel sektör (firmalar)', 'firmaların beklentisiyle'], color: '#d0701a', note: ['The central bank asks manufacturing firms what they expect inflation to be in 12 months.', 'Merkez Bankası, imalat sanayi firmalarına 12 ay sonrası için enflasyon beklentilerini soruyor.']},
+  households: {en: ['Households', 'what households expect'], tr: ['Hanehalkı', 'hanehalkının beklentisiyle'], color: '#3a9a78', note: ['A survey asks households what they expect inflation to be in 12 months. A new survey replaced the old one in January 2026, so compare earlier years with care.', 'Bir anket, hanehalkına 12 ay sonrası için enflasyon beklentisini soruyor. Ocak 2026’da yeni bir anket eskisinin yerini aldı, bu yüzden önceki yıllarla karşılaştırırken dikkatli olun.']},
+  past: {en: ['Past inflation', 'past inflation'], tr: ['Geçmiş enflasyon', 'geçmiş enflasyonla'], color: '#1f2328', note: ['This version uses the change in consumer prices over the past 12 months, not what anyone expects.', 'Bu seçenek beklentileri değil, son 12 aydaki tüketici fiyat artışını kullanır.']},
+};
+let price = 'market';
+// The exact real rate: at high inflation, simply subtracting inflation overstates it.
+const realRate = (k, by) => R[k].map((v, i) => ok(v) && ok(R.prices[by][i]) ? ((1 + v / 100) / (1 + R.prices[by][i] / 100) - 1) * 100 : null);
+const realTable = () => {
+  const e = fridays.length - 1, cols = ['personal', 'housing', 'commercial', 'deposit'];
+  return `<h3 class="bm-dim">${t(`Real rates in the week of ${dayName(fridays[e])}`, `${dayName(fridays[e])} haftasında reel faizler`)}</h3><div class="iv-scroll" tabindex="0" role="region" aria-label="${t('Table', 'Tablo')}"><table class="iv-table"><thead><tr><th>${t('Inflation measure', 'Enflasyon ölçüsü')}</th><th>${t('Inflation', 'Enflasyon')}</th>${cols.map((k) => `<th>${t(RATE[k][0], RATE[k][1])}</th>`).join('')}</tr></thead><tbody>${Object.entries(INFLATION).map(([k, m]) => `<tr${k === price ? ' class="bm-on"' : ''}><td>${t(m.en[0], m.tr[0])} (${monthName(R.latest[k])})</td><td>${pc(R.prices[k][e])}</td>${cols.map((c) => `<td>${pc(realRate(c, k)[e])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
 const rate = (k, data = R[k]) => ({name: t(RATE[k][0], RATE[k][1]), color: RATE[k][2], data, strong: k === 'deposit'});
 const points = (v) => t(`${signed(v)} points`, `${signed(v)} puan`);
 const VIEWS = {
@@ -195,7 +209,9 @@ const VIEWS = {
     card(t('What do new lira loans cost?', 'Yeni TL krediler ne kadara mal oluyor?'), t('Average yearly rates on loans that banks granted in that week, without fees and taxes. Commercial and vehicle loan rates jump from week to week, so look at the trend rather than a single week.', 'Bankaların o hafta verdiği kredilerin ortalama yıllık faizi, masraf ve vergiler hariç. Ticari kredi ve taşıt kredisi faizleri haftadan haftaya oynar, bu yüzden tek bir haftaya değil eğilime bakın.'), ['personal', 'housing', 'vehicle', 'commercial'].map((k) => rate(k)), {fmt: p1, zero: 1, axis: fridays}),
     card(t('Gap between loan and deposit rates, percentage points', 'Kredi ve mevduat faizi farkı, yüzde puan'), t('Below zero, new loans cost less than new deposits pay. That was true for commercial loans from December 2022 to July 2023, when central bank rules made banks that charged firms high rates hold extra lira securities.', 'Sıfırın altında, yeni krediler yeni mevduatın getirisinden ucuzdur. Aralık 2022 ile Temmuz 2023 arasında ticari kredilerde durum buydu. O dönemde Merkez Bankası, firmalara yüksek faizle kredi veren bankaları ek menkul kıymet tutmaya zorluyordu.'), ['personal', 'housing', 'commercial'].map((k) => rate(k, R[k].map((v, i) => v - R.deposit[i]))), {zero: 1, plain: 1, fmt: points, axis: fridays}),
     card(t('Do deposit rates follow the central bank?', 'Mevduat faizleri Merkez Bankası’nı izliyor mu?'), t('The funding cost is what banks actually pay the central bank on average, and it can differ from the policy rate. For the policy rate I have only month-end values, so its changes can appear up to a month early. Funding cost data start in 2011.', 'Fonlama maliyeti, bankaların Merkez Bankası’na ortalamada fiilen ödediği faizdir ve politika faizinden farklı olabilir. Politika faizinde yalnızca ay sonu değerleri var, bu yüzden değişiklikler bir aya kadar erken görünebilir. Fonlama maliyeti verileri 2011’de başlıyor.'), ['policy', 'funding', 'deposit'].map((k) => rate(k)), {zero: 1, fmt: p1, axis: fridays, from: '2011-01'}),
-    card(t('Do rates beat inflation? Rate minus inflation, percentage points', 'Faizler enflasyonu geçiyor mu? Faiz eksi enflasyon, yüzde puan'), t('Inflation is the change in consumer prices over the past 12 months, not the expected one. Savers who renew short deposits also earn interest on interest, which this chart leaves out, and they pay withholding tax.', 'Enflasyon, beklenen değil son 12 aydaki tüketici fiyat artışıdır. Kısa vadeli mevduatını yenileyenler faizin faizini de kazanır (grafik bunu içermez) ve stopaj öder.'), ['commercial', 'deposit'].map((k) => rate(k, R[k].map((v, i) => ok(R.inflation[i]) ? v - R.inflation[i] : null))), {zero: 1, plain: 1, fmt: points, axis: fridays, from: '2004-01'})],
+    {...card(t(`Real interest rates, using ${INFLATION[price].en[1]}`, `Reel faizler: ${INFLATION[price].tr[1]}`), `${t(...INFLATION[price].note)} ${t('Rates are yearly simple rates. Savers who renew short deposits also earn interest on interest, and they pay withholding tax; the chart leaves both out.', 'Faizler yıllık basit faizdir. Kısa vadeli mevduatını yenileyenler faizin faizini de kazanır ve stopaj öder; grafik ikisini de içermez.')}`, ['personal', 'commercial', 'deposit'].map((k) => rate(k, realRate(k, price))), {zero: 1, fmt: p1, axis: fridays, from: price === 'past' ? '2004-01' : '2015-01'}),
+      head: `<label class="iv-lab bm-pick">${t('Inflation measure', 'Enflasyon ölçüsü')} <select class="dash-select" id="bm-price">${Object.entries(INFLATION).map(([k, m]) => `<option value="${k}"${k === price ? ' selected' : ''}>${t(m.en[0], m.tr[0])}</option>`).join('')}</select></label>`, foot: realTable},
+    card(t('How far apart are the inflation measures?', 'Enflasyon ölçüleri ne kadar farklı?'), t('Past inflation looks back 12 months. The three surveys look 12 months ahead, so the lines answer different questions about the same date.', 'Geçmiş enflasyon son 12 aya, üç anket ise gelecek 12 aya bakar. Yani çizgiler aynı tarihte farklı sorulara yanıt verir.'), Object.entries(INFLATION).map(([k, m]) => ({name: t(m.en[0], m.tr[0]), color: m.color, data: R.prices[k], strong: k === price})), {zero: 1, fmt: p1, axis: fridays, from: '2015-01'})],
   pulse: () => [
     card(t('Loan growth by owner, 13 weeks, yearly rate', 'Sahipliğe göre kredi büyümesi, 13 haftalık, yıllık oran'), t('Without the exchange-rate effect. This includes inflation, so compare it with yearly inflation, not with zero.', 'Kur etkisinden arındırılmış. Enflasyonu içerir, bu yüzden sıfırla değil yıllık enflasyonla karşılaştırın.'), weekOwner('wAll'), {zero: 1, fmt: p1, axis: weeks}),
     card(t(`Which loans are growing? 13 weeks, yearly rate: ${who(group)}`, `Hangi krediler büyüyor? 13 haftalık, yıllık oran: ${who(group)}`), t('Business loans include loans to SMEs. Sudden steps can come from banks reclassifying loans.', 'Ticari krediler KOBİ kredilerini de içerir. Ani sıçramalar, bankaların kredileri yeniden sınıflandırmasından kaynaklanabilir.'), weekOwn(['wConsumer', 'wCards', 'wBusiness'], C3), {zero: 1, fmt: p1, axis: weeks}),
@@ -220,7 +236,8 @@ const VIEWS = {
     card(t('Net interest income / assets, by owner', 'Sahipliğe göre net faiz geliri / aktifler'), t('Last 12 months, over average assets.', 'Son 12 ay, ortalama aktiflere oran.'), byOwner('nim'), {fmt: p1})],
 };
 const draw = (host, cards) => {
-  host.innerHTML = `<div class="bm-charts">${cards.map((c, i) => `<section class="iv-card iv-mid"><h2 class="iv-h">${c.title}</h2><div class="iv-key bm-key">${c.list.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div><div class="bm-line" data-chart="${i}"></div><p class="iv-note">${c.note}</p></section>`).join('')}</div>`;
+  host.innerHTML = `<div class="bm-charts">${cards.map((c, i) => `<section class="iv-card iv-mid"><h2 class="iv-h">${c.title}</h2>${c.head || ''}<div class="iv-key bm-key">${c.list.map((s) => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div><div class="bm-line" data-chart="${i}"></div><p class="iv-note">${c.note}</p>${c.foot ? c.foot() : ''}</section>`).join('')}</div>`;
+  $('bm-price')?.addEventListener('change', (e) => { price = e.target.value; render(); $('bm-price').focus({preventScroll: true}); });
   cards.forEach((c, i) => lines(host.querySelector(`[data-chart="${i}"]`), c.list, {...c.o, title: c.title}));
 };
 
@@ -285,9 +302,9 @@ const lead = () => {
       `${dayName(weeks[e])} haftası: Krediler kur etkisinden arındırılmış olarak yıllık ${c('wAll')} hızla büyüyor. 13 hafta önce bu hız ${pc(w.wAll[e - 13], 0)} idi. Takipteki alacak oranı ${b(pc(w.npl[e], 2))}, 13 haftada ${signed(w.npl[e] - w.npl[e - 13], 2)} puan değişti.`);
   }
   if (tab === 'rates') {
-    const e = fridays.length - 1, d = R.deposit[e], c = R.commercial[e], real = d - R.inflation[e], month = monthName(fridays[e] < X.prices.at(-1)[0] + '-32' ? fridays[e].slice(0, 7) : X.prices.at(-1)[0]);
-    return t(`Week of ${dayName(fridays[e])}: banks lent to firms at ${b(pc(c))} and paid ${b(pc(d))} on new lira deposits, a gap of ${num(c - d)} points. The central bank’s funding cost them ${b(pc(R.funding[e]))}. The deposit rate was ${num(Math.abs(real))} points ${real < 0 ? 'below' : 'above'} yearly inflation (${pc(R.inflation[e])} in ${month}). The central bank publishes these rates only for the whole sector.`,
-      `${dayName(fridays[e])} haftası: Bankalar firmalara ${b(pc(c))} faizle kredi verdi, yeni TL mevduata ${b(pc(d))} ödedi. Aradaki fark ${num(c - d)} puan. Merkez Bankası fonlamasının maliyeti ${b(pc(R.funding[e]))}. Mevduat faizi yıllık enflasyonun (${month}: ${pc(R.inflation[e])}) ${num(Math.abs(real))} puan ${real < 0 ? 'altında' : 'üstünde'}. Merkez Bankası bu faizleri yalnızca sektörün tamamı için yayımlıyor.`);
+    const e = fridays.length - 1, d = R.deposit[e], c = R.commercial[e], real = realRate('deposit', price)[e], q = pc(R.prices[price][e]), month = monthName(R.latest[price]);
+    return t(`Week of ${dayName(fridays[e])}: banks lent to firms at ${b(pc(c))} and paid ${b(pc(d))} on new lira deposits, a gap of ${num(c - d)} points. The central bank’s funding cost them ${b(pc(R.funding[e]))}. ${{market: `Market participants expect ${q} inflation in 12 months`, firms: `Firms expect ${q} inflation in 12 months`, households: `Households expect ${q} inflation in 12 months`, past: `Inflation over the past 12 months was ${q}`}[price]} (${month}), which puts the real deposit rate at ${b(pc(real))}. The central bank publishes these rates only for the whole sector.`,
+      `${dayName(fridays[e])} haftası: Bankalar firmalara ${b(pc(c))} faizle kredi verdi, yeni TL mevduata ${b(pc(d))} ödedi. Aradaki fark ${num(c - d)} puan. Merkez Bankası fonlamasının maliyeti ${b(pc(R.funding[e]))}. ${{market: 'Piyasa katılımcılarının 12 ay sonrası enflasyon beklentisi', firms: 'Firmaların 12 ay sonrası enflasyon beklentisi', households: 'Hanehalkının 12 ay sonrası enflasyon beklentisi', past: 'Son 12 ayın enflasyonu'}[price]} ${q} (${month}). Buna göre reel mevduat faizi ${b(pc(real))}. Merkez Bankası bu faizleri yalnızca sektörün tamamı için yayımlıyor.`);
   }
   if (tab === 'credit') return t(`${when}: loans grew by ${b(pc(s.nominal[i], 0))} in a year. Without exchange-rate effects and inflation, they ${s.real[i] < 0 ? 'shrank' : 'grew'} by ${b(pc(Math.abs(s.real[i])))}.`, `${when}: Krediler bir yılda ${b(pc(s.nominal[i], 0))} büyüdü. Kur ve enflasyon etkisi çıkarılınca ${b(pc(Math.abs(s.real[i])))} ${s.real[i] < 0 ? 'küçüldü' : 'büyüdü'}.`);
   if (tab === 'quality') return t(`${when}: ${b(pc(s.npl[i]))} of loans are bad, against ${pc(s.npl[i - 12])} a year earlier. Banks have set aside provisions for ${b(pc(s.cover[i], 0))} of them.`, `${when}: Kredilerin ${b(pc(s.npl[i]))} kadarı takipte. Bir yıl önce bu oran ${pc(s.npl[i - 12])} idi. Bankalar bunların ${b(pc(s.cover[i], 0))} kadarı için karşılık ayırdı.`);
@@ -324,7 +341,7 @@ const language = () => {
 document.querySelector('.navbar a[href$="tools.html"]')?.classList.add('active');
 document.getElementById('title-block-header')?.before(document.querySelector('.iv-back'));
 const read = async (f) => { const r = await fetch(`bank-monitor/data/${f}.csv`, {cache: 'no-cache'}); if (!r.ok) throw new Error(f); return d3.csvParse(await r.text()); };
-Promise.all([read('monthly'), read('macro'), read('weekly'), read('rates')]).then(([rows, macro, byWeek, byFriday]) => {
+Promise.all([read('monthly'), read('macro'), read('weekly'), read('rates'), read('expectations')]).then(([rows, macro, byWeek, byFriday, expected]) => {
   months = [...new Set(rows.map((r) => r.month))];
   const v = (s) => s === '' || s === undefined ? null : +s, cols = rows.columns.slice(2), where = new Map(months.map((m, i) => [m, i]));
   const macroOf = new Map(macro.map((r) => [r.month, r]));
@@ -332,7 +349,14 @@ Promise.all([read('monthly'), read('macro'), read('weekly'), read('rates')]).the
   X.prices = macro.filter((r) => r.cpi).map((r) => [r.month, +r.cpi]);
   fridays = byFriday.map((r) => r.date);
   for (const c of byFriday.columns.slice(1)) R[c] = byFriday.map((r) => v(r[c]));
-  R.inflation = fridays.map((d) => { const p = inflationOn(d); return ok(p) ? p * 100 : null; });
+  // Inflation for each week, by measure: the value of its month, or the latest one while that month is not out yet.
+  R.prices = {past: fridays.map((d) => { const p = inflationOn(d); return ok(p) ? p * 100 : null; })};
+  R.latest = {past: [fridays.at(-1).slice(0, 7), X.prices.at(-1)[0]].sort()[0]};
+  for (const k of ['market', 'firms', 'households']) {
+    const known = expected.filter((r) => r[k]), value = new Map(known.map((r) => [r.month, +r[k]])), end = known.at(-1).month;
+    R.prices[k] = fridays.map((d) => { const m = d.slice(0, 7); return value.get(m > end ? end : m) ?? null; });
+    R.latest[k] = [fridays.at(-1).slice(0, 7), end].sort()[0];
+  }
   weeks = [...new Set(byWeek.map((r) => r.date))];
   const weekAt = new Map(weeks.map((d, i) => [d, i])), weekCols = byWeek.columns.slice(2);
   for (const g of Object.keys(GROUP)) Y[g] = Object.fromEntries(weekCols.map((c) => [c, weeks.map(() => null)]));
