@@ -24,6 +24,10 @@
       url: "https://reproducibility.worldbank.org/catalog/668"
 
 - title: "Supervisory Review and Evaluation Process (SREP) Reform: Tackling Slow-Burning Risks from Nonbank Financial Institutions"
+  question: "Where do bank risks build up now?"
+  answer: "Next door, in nonbanks. Supervisors' annual review has to catch them."
+  home_order: 4
+  on_home: true
   coauthors: "Harry Huizinga"
   venue: "Study for the ECON Committee, European Parliament, 2026"
   url: "https://www.europarl.europa.eu/RegData/etudes/STUD/2026/784031/ECTI_STU(2026)784031_EN.pdf"
@@ -33,13 +37,19 @@
       url: "https://www.europarl.europa.eu/RegData/etudes/STUD/2026/784031/ECTI_STU(2026)784031_EN.pdf"
 
 - title: "Does Gender Equality Fuel Regional Growth in the European Union?"
+  question: "Does legal gender equality pay off for EU regions?"
+  answer: "Yes, with a lag. Four years after a major reform, GDP per capita sits about 2% higher and investment nearly 6% higher."
   venue: "SIEPS European Policy Analysis 2026:4"
 
 - title: "Banking Market Integration in Europe and Insolvency Law"
+  question: "Can a banking union run on 27 insolvency laws?"
+  answer: "Not efficiently. Where loan enforcement is weaker, banks charge wider margins."
   coauthors: "Harry Huizinga"
   venue: "In-depth analysis for the ECON Committee, European Parliament, 2024"
 
 - title: "Recent Trends in Bank Privatization"
+  question: "Does privatizing a bank help?"
+  answer: "It lifts lending, not profits, unless the state recapitalizes the bank first."
   coauthors: "Pietro Calice, Federico Alfonso Diaz Kalan and Oliver Masetti"
   venue_pre: "Chapter 4 in "
   journal: "Current Topics in Finance: Insights on Evolving Markets and Practices"
@@ -62,6 +72,8 @@
       url: https://ideas.repec.org/p/wbk/wbrwps/9393.html
 
 - title: "Digital Transformation – Why Do Some Significant Banks Fall Behind?"
+  question: "Why do some banks lag in going digital?"
+  answer: "Size and capital. Bigger, better-capitalized banks spend more on software."
   coauthors: "Harry Huizinga"
   venue: "In-depth analysis for the ECON Committee, European Parliament, 2021"
 
@@ -81,6 +93,8 @@
   venue: "In-depth analysis for the ECON Committee, European Parliament, 2020"
 
 - title: "What Are the Main Factors for the Subdued Profitability of Significant Banks in the Banking Union, and Is the ECB's Supervisory Response Conclusive and Exhaustive?"
+  question: "Why do euro-area banks earn so little?"
+  answer: "Overbanking: too many bank assets chase too few good opportunities."
   coauthors: "Harry Huizinga"
   venue: "In-depth analysis for the ECON Committee, European Parliament, 2019"
 

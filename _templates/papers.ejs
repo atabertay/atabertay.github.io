@@ -5,12 +5,14 @@
   <div class="paper-title"><% if (item.url) { %><a href="<%- item.url %>"><%= item.title %></a><% } else { %><%= item.title %><% } %></div>
   <% if (item.coauthors) { %><div class="paper-authors">with <%= item.coauthors %></div><% } %>
   <% if (item.venue || item.journal) { %><div class="paper-venue"><%= item.venue_pre || "" %><% if (item.journal) { %><em><%= item.journal %></em><% } %><%= item.venue || "" %></div><% } %>
-  <% if (item.abstract || (item.links && item.links.length)) { %>
+  <% if (item.answer || item.abstract || (item.links && item.links.length)) { %>
   <div class="paper-links">
+    <% if (item.answer) { %><button type="button" class="abs-toggle" aria-expanded="false" aria-controls="<%- aid %>-line">In one line</button><% } %>
     <% if (item.abstract) { %><button type="button" class="abs-toggle" aria-expanded="false" aria-controls="<%- aid %>">Abstract</button><% } %>
     <% for (const l of (item.links || [])) { %><a href="<%- l.url %>"><%= l.name %></a><% } %>
   </div>
   <% } %>
+  <% if (item.answer) { %><div class="one-line" id="<%- aid %>-line" hidden><strong><%= item.question %></strong> <%= item.answer %></div><% } %>
   <% if (item.abstract) { %><div class="paper-abstract" id="<%- aid %>" hidden><%= item.abstract %></div><% } %>
 </div>
 <% } %>

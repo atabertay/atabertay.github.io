@@ -2,6 +2,13 @@
 pagetitle: "Ata Can Bertay"
 description: "Ata Can Bertay, Assistant Professor of Finance at Sabancı Business School. Research on banking, financial stability, macro-finance and corporate governance."
 image: images/headshot.jpg
+listing:
+  - id: one-line
+    contents: [data/publications.yml, data/working-papers.yml, data/policy.yml]
+    template: _templates/one-line.ejs
+    include:
+      on_home: true
+    sort: "home_order"
 ---
 
 ::: {.hero}
@@ -46,6 +53,13 @@ In 2025–2026 I was a Senior Lecturer in Finance at Stockholm University, where
 - Technology and finance
 :::
 :::
+
+## My work in one line
+
+::: {#one-line}
+:::
+
+[All papers and reports](research.qmd)
 
 ## News
 

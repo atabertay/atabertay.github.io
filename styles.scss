@@ -101,6 +101,16 @@ h2 { font-size: 1.45rem; margin-top: 2.5rem; padding-bottom: 0.35rem; border-bot
 .abs-toggle[aria-expanded="true"]::after { content: " −"; }
 .paper-abstract { margin-top: 0.6rem; padding: 0.8rem 1rem; background: $tint; border-radius: 8px; font-size: 0.92rem; }
 
+.one-line { margin-top: 0.6rem; padding: 0.7rem 1rem; background: $tint; border-left: 3px solid $primary; font-size: 0.95rem; }
+
+/* Home: my work in one line */
+.ol-list { margin: 0.5rem 0 1rem; }
+.ol-item { border-bottom: 1px solid $rule; }
+.ol-question { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.7rem 0; text-align: left; font-weight: 600; color: $primary; }
+.ol-question:hover { color: $link-color; }
+.ol-answer { padding: 0 2rem 0.8rem 0; }
+.abs-toggle:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
+
 /* Teaching, media */
 .course { margin-bottom: 0.9rem; }
 .course-meta { color: $muted; font-size: 0.92rem; }

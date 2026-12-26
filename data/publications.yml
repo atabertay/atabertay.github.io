@@ -1,8 +1,13 @@
 # Published papers, newest first. To add a paper, copy an entry and edit it.
 # Fields: title, coauthors, venue (HTML allowed), url (main link), abstract, links (list of name/url).
+# question + answer adds an "In one line" button. on_home: true + home_order also puts it in "My work in one line" on the home page.
 # featured: true + featured_order + short_venue + summary puts a paper in the "Featured" row on the Research page.
 
 - title: "Decomposing the Finance Wage Premium: Contributions of Technology and Risk"
+  question: "Why do bankers earn more?"
+  answer: "IT and skills, working together. Risk-taking explains little."
+  home_order: 1
+  on_home: true
   coauthors: "José Gabriel Carreño, Harry Huizinga, Burak Uras and Nathanael Vellekoop"
   journal: "Journal of Corporate Finance"
   venue: ", 2026, Vol. 99, 102980"
@@ -19,6 +24,8 @@
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5203539
 
 - title: "Does Workforce Gender Diversity Influence Banks' High-level Decisions? Evidence on Credit Growth and Risk-Taking"
+  question: "Do women in bank leadership lend more cautiously?"
+  answer: "In Türkiye, yes, when few women work in the rest of the bank. The gap fades as the workforce becomes more female."
   coauthors: "Melsa Ararat and Onuralp Armagan"
   journal: "Emerging Markets Finance and Trade"
   venue: ", 2026"
@@ -30,6 +37,10 @@
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4530045
 
 - title: "Gender Inequality and Economic Growth: Evidence from Industry-Level Data"
+  question: "Does gender equality raise growth?"
+  answer: "Yes, where women work most. In 65 developing economies, lower inequality gives female-intensive industries a growth edge of about 26 percentage points over a decade."
+  home_order: 3
+  on_home: true
   coauthors: "Ljubica Dordevic and Can Sever"
   journal: "Empirical Economics"
   venue: ", 2025, Vol. 68(5), 2291–2326"
@@ -46,6 +57,8 @@
       url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=3658594
 
 - title: "Are International Banks Different? Evidence on Bank Performance and Strategy"
+  question: "Do international banks pay off for shareholders?"
+  answer: "On average, no: they come with lower valuations and lower returns on equity."
   coauthors: "Aslı Demirgüç-Kunt and Harry Huizinga"
   journal: "Journal of Financial Services Research"
   venue: ", 2024, Vol. 66, 101–142"
@@ -58,6 +71,8 @@
       url: https://voxeu.org/article/revaluation-international-banks-following-crisis
 
 - title: "Bank Capital Regulation and Risk after the Global Financial Crisis"
+  question: "Is all bank capital equal?"
+  answer: "No. High-quality capital cuts risk, above all where banks have more room in how they count it."
   coauthors: "Deniz Anginer, Robert Cull, Aslı Demirgüç-Kunt and Davide S. Mare"
   journal: "Journal of Financial Stability"
   venue: ", 2024, Vol. 74, 100891"
@@ -68,6 +83,8 @@
       url: https://doi.org/10.1016/j.jfs.2021.100891
 
 - title: "Leverage, Bank Employee Compensation and Institutions"
+  question: "Does more bank capital mean lower pay?"
+  answer: "The reverse. Well-capitalized banks pay their staff more, especially where institutions are weak."
   coauthors: "Burak Uras"
   journal: "Journal of Banking and Finance"
   venue: ", 2020, Vol. 111, 105701"
@@ -78,6 +95,8 @@
       url: https://doi.org/10.1016/j.jbankfin.2019.105701
 
 - title: "Securitization and Economic Activity: The Credit Composition Channel"
+  question: "Does securitization fuel growth?"
+  answer: "Not across 104 countries. It favors consumption over investment."
   coauthors: "Di Gong and Wolf Wagner"
   journal: "Journal of Financial Stability"
   venue: ", 2017, Vol. 28, 225–239"
@@ -92,6 +111,8 @@
       url: https://voxeu.org/article/securitisation-and-growth-collateral-matters
 
 - title: "Should Cross-Border Banking Benefit from the Financial Safety Net?"
+  question: "Does the safety net stop at the border?"
+  answer: "Partly. The more international a bank, the more it pays for funding, most of all when it struggles."
   coauthors: "Aslı Demirgüç-Kunt and Harry Huizinga"
   journal: "Journal of Financial Intermediation"
   venue: ", 2016, Vol. 27, 51–67"
@@ -104,6 +125,8 @@
       url: https://ideas.repec.org/p/wbk/wbrwps/5947.html
 
 - title: "Bank Ownership and Credit over the Business Cycle: Is Lending by State Banks less Procyclical?"
+  question: "Are state banks a shock absorber?"
+  answer: "Yes. Their lending moves less with the cycle, and in high-income countries it even leans against it."
   coauthors: "Aslı Demirgüç-Kunt and Harry Huizinga"
   journal: "Journal of Banking and Finance"
   venue: ", 2015, Vol. 50, 326–339"
@@ -118,6 +141,10 @@
       url: https://voxeu.org/article/lending-state-banks-more-stable-over-business-cycle
 
 - title: "Do We Need Big Banks? Evidence on Performance, Strategy and Market Discipline"
+  question: "Do we need big banks?"
+  answer: "Not systemically big ones. Returns fall as a bank outgrows its economy, and risk does not."
+  home_order: 5
+  on_home: true
   coauthors: "Aslı Demirgüç-Kunt and Harry Huizinga"
   journal: "Journal of Financial Intermediation"
   venue: ", 2013, Vol. 22(4), 532–558"

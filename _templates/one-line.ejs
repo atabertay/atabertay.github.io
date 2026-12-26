@@ -1,0 +1,10 @@
+```{=html}
+<div class="ol-list">
+<% items.forEach((item, i) => { %>
+<div class="ol-item" <%= metadataAttrs(item) %>>
+  <button type="button" class="abs-toggle ol-question" aria-expanded="false" aria-controls="ol-<%- i %>"><%= item.question %></button>
+  <div class="ol-answer" id="ol-<%- i %>" hidden><%= item.answer %><% if (item.url) { %> <a href="<%- item.url %>">Read the paper</a><% } %></div>
+</div>
+<% }) %>
+</div>
+```

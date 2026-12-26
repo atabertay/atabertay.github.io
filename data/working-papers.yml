@@ -1,6 +1,10 @@
 # Working papers. Put the PDF in files/ and link it as url: files/yourpaper.pdf
 
 - title: "Firm Automation and Cost of Lending: Micro Insights for an Emerging Market"
+  question: "Do automated firms borrow more cheaply?"
+  answer: "Yes. In Türkiye they pay lower loan rates, and the discount also shows up in tests around the release of ChatGPT-4."
+  home_order: 2
+  on_home: true
   coauthors: "Mehmet Selman Çolak, Ahmet Deryol, Sülhan Yıldırım and Muhammed Hasan Yılmaz"
   venue: "CRBF Working Paper No. 27-003, University of St Andrews, 2026"
   url: files/bertay-et-al-2026-firm-automation.pdf
@@ -14,6 +18,8 @@
       url: files/bertay-et-al-2026-firm-automation.pdf
 
 - title: "The Transmission of Real Estate Shocks through Multinational Banks"
+  question: "Do housing busts cross borders?"
+  answer: "Yes. A 1% fall in home-country house prices slows a foreign subsidiary's credit growth by 0.2–0.3%. Booms do not travel."
   venue: "CentER Discussion Paper No. 2014-011"
   url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2389957
   links:
