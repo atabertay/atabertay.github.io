@@ -11,7 +11,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/probe_bddk.py
+      - run: ./scripts/bddk_cert.sh "$RUNNER_TEMP/bddk.pem"
+      - run: SSL_CERT_FILE="$RUNNER_TEMP/bddk.pem" python3 scripts/probe_bddk.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: probe, path: probe}
