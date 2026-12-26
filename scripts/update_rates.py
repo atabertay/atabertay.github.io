@@ -100,7 +100,8 @@ def main():
         if f'{w:%Y-%m}' in month:
             rows[w]['policy'] = month[f'{w:%Y-%m}']
     # Checks before anything is saved.
-    if weeks[0] != START or any((b - a).days != 7 for a, b in zip(weeks, weeks[1:])):
+    # TCMB skipped a holiday week in January 2006 and in November 2010, so one missing week is fine and two are not.
+    if weeks[0] != START or any((b - a).days not in (7, 14) for a, b in zip(weeks, weeks[1:])):
         sys.exit(f'Weeks are missing: {[(str(a), str(b)) for a, b in zip(weeks, weeks[1:]) if (b - a).days != 7][:5]}, first {weeks[0]}')
     if (dt.date.today() - weeks[-1]).days > 35:
         sys.exit(f'The latest week is old: {weeks[-1]}')
