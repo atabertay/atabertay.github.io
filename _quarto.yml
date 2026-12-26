@@ -25,6 +25,8 @@ website:
         text: Teaching
       - href: media.qmd
         text: Policy & Media
+      - href: tools.qmd
+        text: Tools
       - href: files/cv.pdf
         text: CV
   page-footer:

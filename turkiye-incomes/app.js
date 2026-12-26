@@ -390,6 +390,10 @@ dash.onData(() => {
 
 document.getElementById('numbers').addEventListener('toggle', hint);
 
+// The tool sits under Tools in the site menu, with its back link above the title.
+document.querySelector('.navbar a[href$="tools.html"]')?.classList.add('active');
+document.getElementById('title-block-header')?.before(document.querySelector('.iv-back'));
+
 window.dash = dash; // for trying things out in the browser console
 dash.start();
 })();

@@ -1,0 +1,12 @@
+---
+title: "Tools"
+description: "Interactive data tools built by Ata Can Bertay."
+---
+
+I build small interactive tools that let you explore economic data yourself.
+
+## [How has Türkiye's income distribution changed?](turkiye-incomes.qmd)
+
+Follow the income shares and real incomes of 20 equal income groups since the 2000s, along with the median and the average, in lira or US dollars. The data come from TÜİK and the World Inequality Database.
+
+[Open the tool](turkiye-incomes.qmd) · [Türkçe](turkiye-incomes.html?lang=tr)

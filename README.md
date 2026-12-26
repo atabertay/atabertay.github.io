@@ -16,6 +16,7 @@ Source for Ata Can Bertay's academic website, built with [Quarto](https://quarto
 | Change the bio or contact details | `index.qmd`; email lives in `_variables.yml` |
 | Teaching | `teaching.qmd` |
 | Columns, press, policy work | `media.qmd` |
+| Add a tool to the Tools page | `tools.qmd` (copy an existing entry) |
 | Refresh the Türkiye income page | Actions tab > **Update income data** > **Run workflow** (it also runs by itself on 28 December and 28 January) |
 | Refresh its World Inequality Database view | upload a new Stata export as `turkiye-incomes/wid_export.csv`, then run the same workflow |
 

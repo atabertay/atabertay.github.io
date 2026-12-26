@@ -6,6 +6,7 @@ page-layout: full
 
 ```{=html}
 <link rel="stylesheet" href="turkiye-incomes/style.css">
+<p class="iv-credit iv-back"><a href="tools.html"><span class="en" lang="en">← All tools</span><span class="tr" lang="tr">← Tüm araçlar</span></a></p>
 <div class="iv">
   <div class="iv-top"><p class="iv-stamp" id="data-stamp" data-draw="stamp">—</p>
     <div class="iv-seg iv-lang" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" lang="en" aria-pressed="true">English</button><button type="button" data-lang-set="tr" lang="tr" aria-pressed="false">Türkçe</button></div></div>
