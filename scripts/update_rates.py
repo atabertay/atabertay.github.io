@@ -1,7 +1,8 @@
 """Refresh the interest rates in bank-monitor.qmd.
 
 Source: the central bank's data service, EVDS (https://evds3.tcmb.gov.tr). It needs a free key, which GitHub keeps
-as the repository secret EVDS_KEY. Writes bank-monitor/data/rates.csv, one row per week (Fridays, from January 2002).
+as the repository secret EVDS_KEY. Writes bank-monitor/data/rates.csv, one row per week (Fridays, from January 2002),
+and expectations.csv, one row per month: the inflation that three groups expect 12 months ahead (from January 2015).
 """
 import csv, datetime as dt, json, os, pathlib, sys, time, urllib.error, urllib.request
 
@@ -20,6 +21,12 @@ WEEKLY = {
 }
 FUNDING = ('TP.APIFON4', 'bie_apifon', 'TCMB Ağırlıklı Ortalama Fonlama Maliyeti')  # business days, from 2011
 POLICY = ('TP.BISPOLFAIZ.TUR', 'bie_bispolfaiz', 'Türkiye (TUR) Merkez Bankası Politika Faiz Oranı')  # months, value at the end of each
+
+EXPECT = {
+    'market': ('TP.ENFBEK.PKA12ENF', 'Piyasa katılımcılarının 12 ay sonrası yıllık enflasyon beklentileri'),
+    'firms': ('TP.ENFBEK.IYA12ENF', 'Reel sektörün 12 ay sonrası yıllık enflasyon beklentileri'),
+    'households': ('TP.ENFBEK.HBA12ENF', 'Hanehalkının 12 ay sonrası yıllık enflasyon beklentileri'),
+}
 
 
 class Stay(urllib.request.HTTPRedirectHandler):
@@ -64,6 +71,35 @@ def series(code, years):
     return out
 
 
+def month(k):
+    """TCMB writes a month as 2026-11 or 11-2026."""
+    a, b = k.split('-')
+    y, m = (a, b) if len(a) == 4 else (b, a)
+    return f'{int(y)}-{int(m):02}'
+
+
+def expectations():
+    names = {s['SERIE_CODE']: s['SERIE_NAME'].strip() for s in ask('serieList/type=json&code=bie_enfbek')}
+    got = {}
+    for name, (code, label) in EXPECT.items():
+        if not names.get(code, '').startswith(label):
+            sys.exit(f'{code} is now called {names.get(code)!r}, not {label!r}')
+        got[name] = {month(k): v for k, v in series(code, 30).items()}
+        a = got[name]
+        first, last = min(a), max(a)
+        n = (int(last[:4]) - int(first[:4])) * 12 + int(last[5:]) - int(first[5:]) + 1
+        print(f'  expected by {name}: {len(a)} months, {first} to {last}, latest {a[last]}')
+        if first != '2015-01' or len(a) != n or not all(0 < v < 200 for v in a.values()):
+            sys.exit(f'{name}: months are missing or values are odd')
+        if (dt.date.today() - dt.date(int(last[:4]), int(last[5:]), 1)).days > 95:
+            sys.exit(f'{name}: the latest month is old, {last}')
+    with open(FILE.with_name('expectations.csv'), 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['month', *EXPECT])
+        for m in sorted(set().union(*got.values())):  # one survey can come out before the others
+            w.writerow([m] + [f'{got[n][m]:.2f}' if m in got[n] else '' for n in EXPECT])
+
+
 def main():
     if not KEY:
         sys.exit('No key: the secret EVDS_KEY is missing.')
@@ -88,13 +124,10 @@ def main():
             rows[w]['funding'] = sum(v) / len(v)
     policy = series(POLICY[0], 30)
     print('  funding cost:', len(daily), 'days; policy rate:', len(policy), 'months, keys like', list(policy)[-1])
-    month = {}
-    for k, v in policy.items():
-        y, m = (k.split('-')[:2] if len(k.split('-')[0]) == 4 else k.split('-')[:-3:-1])
-        month[f'{int(y)}-{int(m):02}'] = v
+    by_month = {month(k): v for k, v in policy.items()}
     for w in weeks:
-        if f'{w:%Y-%m}' in month:
-            rows[w]['policy'] = month[f'{w:%Y-%m}']
+        if f'{w:%Y-%m}' in by_month:
+            rows[w]['policy'] = by_month[f'{w:%Y-%m}']
     # Checks before anything is saved.
     # TCMB skipped a holiday week in January 2006 and in November 2010, so one missing week is fine and two are not.
     if weeks[0] != START or any((b - a).days not in (7, 14) for a, b in zip(weeks, weeks[1:])):
@@ -110,6 +143,7 @@ def main():
             sys.exit(f'{name}: too many empty or odd values')
     if FILE.exists() and sum(1 for _ in open(FILE)) - 1 > len(weeks):
         sys.exit('The new history is shorter than the saved one.')
+    expectations()
     cols = [*WEEKLY, 'funding', 'policy']
     with open(FILE, 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
