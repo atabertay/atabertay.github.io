@@ -68,3 +68,4 @@ body:not(.iv-tr) .iv .tr,body:not(.iv-tr) .iv-credit .tr,body.iv-tr .iv .en,body
 /* On a tool page the site header scrolls away with the page and does not come back over the charts. */
 #quarto-header.fixed-top{position:absolute}
 .iv-back{margin:0 0 4px;font-size:.95rem}
+.iv p.iv-inspired{margin:0 0 10px;font-size:1rem}
