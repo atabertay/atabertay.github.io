@@ -8,6 +8,7 @@ project:
     - turkiye-incomes/
     - income-rank/
     - output-gap/
+    - bank-monitor/
 
 website:
   title: "Ata Can Bertay"
