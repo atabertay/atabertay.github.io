@@ -34,6 +34,10 @@ ITEMS = {
     'demand_share': ('Rasyolar-Vadesiz Mevduat / Toplam Mevduat (%)', 'Rasyo'),
     'fx_position': ('Yabancı Para Pozisyonu-Yabancı Para Net Genel Pozisyon / Yasal Özkaynak Standart Oranı (Yüzde)', 'Toplam'),
     'liquidity_1m': ('Likidite Durumu-Likidite Yeterlilik Oranı', 'BirAy'),
+    # The parts of that ratio, to leave out debts to public bodies (see liquid in bank-monitor/app.js).
+    'liquid_assets_1m': ('Likidite Durumu-Toplam Varlıklar', 'BirAy'),
+    'liquid_debts_1m': ('Likidite Durumu-Toplam Yükümlülükler', 'BirAy'),
+    'public_debts_1m': ('Likidite Durumu-Kamu Kurum ve Kuruluşlarına Borçlar', 'BirAy'),
 }
 RATIOS = {'npl_ratio', 'coverage', 'car', 'demand_share', 'fx_position', 'liquidity_1m'}
 
