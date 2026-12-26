@@ -1,5 +1,6 @@
 # Refreshes the data behind the two Türkiye income pages.
-# It runs after TÜİK's monthly inflation release (about the 3rd) and after its yearly income release (late December).
+# It runs every five days from the 5th, because the OECD passes on TÜİK's monthly prices some time after TÜİK's
+# release (about the 3rd), and after TÜİK's yearly income release (late December).
 # To run it: Actions tab > Update income data > Run workflow.
 name: Update income data
 
@@ -7,7 +8,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "23 11 28 12,1 *"
-    - cron: "41 11 3-6 * *"
+    - cron: "41 11 5-25/5 * *"
 
 permissions:
   contents: write
