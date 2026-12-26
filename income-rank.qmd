@@ -1,0 +1,49 @@
+---
+title: "Where are you in Türkiye’s income distribution?"
+description: "Enter your household income to see where it falls in Türkiye’s income distribution, with TÜİK’s latest data and an automatic adjustment for inflation."
+page-layout: full
+---
+
+```{=html}
+<link rel="stylesheet" href="turkiye-incomes/style.css">
+<link rel="stylesheet" href="income-rank/style.css">
+<p class="iv-credit iv-back"><a href="tools.html"><span class="en" lang="en">← All tools</span><span class="tr" lang="tr">← Tüm araçlar</span></a></p>
+<div class="iv" id="rank">
+  <p class="iv-credit iv-inspired"><span class="en" lang="en">The World Inequality Database’s <a href="https://wid.world/income-comparator/">income comparator</a> inspired this page. This version uses TÜİK’s latest survey and adjusts your income for inflation.</span><span class="tr" lang="tr">Bu sayfayı hazırlarken ilhamı Dünya Eşitsizlik Veritabanı’nın <a href="https://wid.world/income-comparator/">gelir karşılaştırma aracından</a> aldım. Bu sürüm TÜİK’in en son anketini kullanır ve gelirinizi enflasyona göre düzeltir.</span></p>
+  <div class="iv-top"><p class="iv-stamp" id="rk-stamp">—</p>
+    <div class="iv-seg iv-lang" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" lang="en" aria-pressed="true">English</button><button type="button" data-lang-set="tr" lang="tr" aria-pressed="false">Türkçe</button></div></div>
+  <form class="iv-card rk-form" id="rk-form" autocomplete="off">
+    <div class="rk-field rk-wide"><label for="rk-income"><span class="en" lang="en">Your household’s net monthly income, TL</span><span class="tr" lang="tr">Hanenizin net aylık geliri, TL</span></label>
+      <input id="rk-income" type="text" inputmode="numeric" aria-describedby="rk-help">
+    </div>
+    <div class="rk-field"><label for="rk-when"><span class="en" lang="en">When did you earn it?</span><span class="tr" lang="tr">Bu gelir hangi döneme ait?</span></label><select id="rk-when" class="dash-select"></select></div>
+    <div class="rk-field"><label for="rk-adults"><span class="en" lang="en">People aged 14 and over</span><span class="tr" lang="tr">14 yaş ve üzeri kişi sayısı</span></label><select id="rk-adults" class="dash-select"></select></div>
+    <div class="rk-field"><label for="rk-kids"><span class="en" lang="en">Children under 14</span><span class="tr" lang="tr">14 yaşından küçük çocuk sayısı</span></label><select id="rk-kids" class="dash-select"></select></div>
+    <p class="iv-note rk-help" id="rk-help"><span class="en" lang="en">Add up everyone’s income after tax: wages, business income, pensions, rent, interest and benefits. Spread bonuses over the year. Your numbers stay in your browser. This page does not send or save them.</span><span class="tr" lang="tr">Hanedeki herkesin vergi sonrası gelirini toplayın: maaş, işletme geliri, emekli aylığı, kira, faiz ve sosyal yardımlar. İkramiyeleri yıla bölün. Girdiğiniz bilgiler tarayıcınızda kalır. Bu sayfa onları göndermez ve kaydetmez.</span></p>
+  </form>
+  <section class="iv-card iv-mid" aria-live="polite">
+    <p class="rk-answer" id="rk-answer">—</p>
+    <div class="rk-bar" id="rk-bar" role="img"></div>
+    <div class="rk-ends"><span><span class="en" lang="en">Lowest income</span><span class="tr" lang="tr">En düşük gelir</span></span><span><span class="en" lang="en">Highest income</span><span class="tr" lang="tr">En yüksek gelir</span></span></div>
+    <div id="rk-more" hidden>
+      <p class="rk-second" id="rk-house">—</p>
+      <h2 class="iv-h rk-h2"><span class="en" lang="en">How I get there</span><span class="tr" lang="tr">Bu sonuca nasıl ulaşıyorum?</span></h2>
+      <ol class="rk-steps" id="rk-steps"></ol>
+    </div>
+    <h2 class="iv-h rk-h2"><span class="en" lang="en">What it takes</span><span class="tr" lang="tr">Hangi gelir nereye denk geliyor?</span></h2>
+    <p class="iv-note rk-take" id="rk-take">—</p>
+    <table class="iv-table rk-table"><tbody id="rk-cuts"></tbody></table>
+  </section>
+  <p class="iv-note iv-key-note rk-caveat"><span class="en" lang="en">Read the result as an estimate. I adjust your income for prices, but I cannot see how incomes across Türkiye have changed since <span data-v="baseYear">—</span>. If they have grown faster than prices, your true position is lower than the one shown here. If they have grown more slowly, it is higher.</span><span class="tr" lang="tr">Sonucu bir tahmin olarak okuyun. Gelirinizi fiyatlara göre düzeltiyorum, ancak <span data-v="baseYear">—</span> yılından bu yana Türkiye’deki diğer gelirlerin nasıl değiştiğini bilemiyorum. Gelirler fiyatlardan hızlı arttıysa gerçek yeriniz burada gördüğünüzden daha aşağıda, yavaş arttıysa daha yukarıdadır.</span></p>
+  <div class="iv-more"><details id="method"><summary><span class="en" lang="en">How I calculate this</span><span class="tr" lang="tr">Nasıl hesaplıyorum?</span></summary>
+      <ul>
+        <li><span class="en" lang="en">You enter the net monthly income of everyone in your household. I turn it into the prices of TÜİK’s latest income year (<span data-v="baseYear">—</span>) with TÜİK’s consumer price index, and multiply by 12.</span><span class="tr" lang="tr">Hanenizdeki herkesin net aylık gelirinin toplamını girersiniz. Bu tutarı TÜİK’in tüketici fiyat endeksiyle en son gelir yılının (<span data-v="baseYear">—</span>) fiyatlarına çeviriyor ve 12 ile çarpıyorum.</span></li>
+        <li><span class="en" lang="en">I divide the result by household size the way TÜİK does: the first person aged 14 or over counts as 1, each further person aged 14 or over as 0.5, and each younger child as 0.3. This gives equivalised income, the same for every member of the household.</span><span class="tr" lang="tr">Sonucu, TÜİK’in yaptığı gibi hanehalkı büyüklüğüne bölüyorum: 14 yaş ve üzeri ilk kişi 1, 14 yaş ve üzeri diğer her kişi 0,5, daha küçük her çocuk 0,3 sayılır. Böylece hanenin her üyesi için aynı olan eşdeğer fert gelirini buluyorum.</span></li>
+        <li><span class="en" lang="en">I compare it with TÜİK’s Income and Living Conditions Survey. TÜİK publishes the average income of 20 equal groups, not exact cut-offs, so I estimate positions between the group averages. I tested this method on World Inequality Database data, where the exact percentiles are known: between the 5th and 95th percentiles the error stayed below 2 points and averaged about 0.3.</span><span class="tr" lang="tr">Bu geliri TÜİK’in Gelir ve Yaşam Koşulları Araştırması ile karşılaştırıyorum. TÜİK kesin sınırları değil, 20 eşit grubun ortalama gelirlerini yayımlar. Bu yüzden grup ortalamaları arasındaki yerleri tahmin ediyorum. Yöntemi, yüzdelik dilimlerin bilindiği Dünya Eşitsizlik Veritabanı verileriyle sınadım: 5. ve 95. yüzdelikler arasında hata 2 puanın altında kaldı, ortalama hata yaklaşık 0,3 puan oldu.</span></li>
+        <li><span class="en" lang="en">The survey misses some very high incomes, so I do not rank anyone within the highest 5%.</span><span class="tr" lang="tr">Anket çok yüksek gelirlerin bir kısmını yakalayamaz. Bu yüzden en yüksek gelirli %5’in içinde sıralama yapmıyorum.</span></li>
+        <li><span class="en" lang="en">The page updates itself: prices after TÜİK’s monthly inflation release, and incomes after its yearly income release.</span><span class="tr" lang="tr">Sayfa kendiliğinden güncellenir: fiyatlar TÜİK’in aylık enflasyon bülteninden, gelirler ise yıllık gelir bülteninden sonra yenilenir.</span></li>
+      </ul></details></div>
+</div>
+<script src="income-rank/app.js"></script>
+<p class="iv-credit"><span class="en" lang="en">Data: <a href="https://veriportali.tuik.gov.tr/tr/statistical-themes">TÜİK</a>, Income and Living Conditions Survey and Consumer Price Index.</span><span class="tr" lang="tr">Veri: <a href="https://veriportali.tuik.gov.tr/tr/statistical-themes">TÜİK</a>, Gelir ve Yaşam Koşulları Araştırması ve Tüketici Fiyat Endeksi.</span></p>
+```

@@ -6,6 +6,7 @@ project:
     - images/icons/
     - firm-automation/
     - turkiye-incomes/
+    - income-rank/
 
 website:
   title: "Ata Can Bertay"

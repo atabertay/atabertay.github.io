@@ -7,6 +7,12 @@ I build small interactive tools that let you explore economic data yourself.
 
 I use AI to help build these tools. If you spot a mistake, please let me know at [{{< var email >}}](mailto:{{< var email >}}).
 
+## [Where are you in Türkiye's income distribution?](income-rank.qmd)
+
+Enter your household's income to see where it falls in TÜİK's latest income survey. The tool adjusts for household size and for inflation since the survey year.
+
+[Open the tool](income-rank.qmd) · [Türkçe](income-rank.html?lang=tr)
+
 ## [How has Türkiye's income distribution changed?](turkiye-incomes.qmd)
 
 Follow the income shares and real incomes of 20 equal income groups since the 2000s, along with the median and the average, in lira or US dollars. The data come from TÜİK and the World Inequality Database.

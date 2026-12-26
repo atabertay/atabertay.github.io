@@ -1,6 +1,7 @@
 """Refresh the data behind turkiye-incomes.qmd.
 
-Reads TÜİK's two 5% group tables, World Bank prices and exchange rates, and (if present)
+Also feeds income-rank.qmd, which needs TÜİK's monthly consumer prices.
+Reads TÜİK's two 5% group tables and its latest price bulletin, World Bank prices and exchange rates, and (if present)
 a Stata export from the World Inequality Database. It checks everything before writing,
 and it changes no file if a check fails.
 """
@@ -9,6 +10,9 @@ import xlrd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "turkiye-incomes"
 DATA = ROOT / "data"
+PRESS = "https://veriportali.tuik.gov.tr/api/tr/press/%s"
+CPI_PRESS = "58299"  # any past consumer price bulletin works: each one names the latest
+CPI_TABLE = "Tüketici fiyat endeksi ve değişim oranları"
 TUIK = "https://veriportali.tuik.gov.tr/api/tr/data/statistical-table/%s/download"
 TABLES = {"tuik_households": "a0d9479d-0172-483c-8613-15c664fdbd8e", "tuik_people": "167a6024-bcd4-43ab-8850-008d1c96953b"}
 WB = "https://api.worldbank.org/v2/country/%s/indicator/%s?format=json&date=2002:2060&per_page=200"
@@ -16,10 +20,10 @@ BLS = "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0"
 COLS = ["income_year", "survey_year", "vigintile", "share_pct", "mean_tl", "mean_all_tl", "median_all_tl"]
 
 
-def fetch(url):
+def fetch(url, accept="*/*"):
     for attempt in range(3):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "atabertay.com income page updater"})
+            req = urllib.request.Request(url, headers={"User-Agent": "atabertay.com income page updater", "Accept": accept})
             with urllib.request.urlopen(req, timeout=60) as r:
                 return r.read()
         except Exception as e:
@@ -53,6 +57,46 @@ def read_tuik(name, raw):
         r += 4
     years = sorted({x[0] for x in rows})
     need(years and years[0] == 2005 and years == list(range(2005, years[-1] + 1)), f"{name} does not run from 2005 without gaps; the table layout may have changed.")
+    return rows
+
+
+def read_cpi(raw):
+    try:
+        sh = xlrd.open_workbook(file_contents=raw).sheet_by_index(0)
+    except Exception as e:
+        sys.exit(f"Stopped, nothing changed: TÜİK's price file could not be opened ({e}).")
+    index = {}
+    for r in range(sh.nrows):
+        y = sh.cell_value(r, 0)
+        if not isinstance(y, float) or not 2005 <= y <= 2100:
+            continue
+        if int(y) in index:
+            break  # the first block holds the index; the blocks after it hold rates of change
+        index[int(y)] = [sh.cell_value(r, c) for c in range(1, 13)]
+    years = sorted(index)
+    need(years and years == list(range(2005, years[-1] + 1)), "TÜİK's price table has gaps; its layout may have changed.")
+    flat = [(y, m, v) for y in years for m, v in enumerate(index[y], 1)]
+    while flat and flat[-1][2] in ("", None):
+        flat.pop()
+    need(flat and all(isinstance(v, float) and v > 0 for _, _, v in flat), "TÜİK's price table has missing months.")
+    need(all(0.9 < b[2] / a[2] < 1.3 for a, b in zip(flat, flat[1:])), "TÜİK's price index jumps between months; its base year or layout may have changed.")
+    return flat
+
+
+def monthly_prices(first):
+    press = lambda n: json.loads(fetch(PRESS % n, "application/json"))["data"]
+    p = press(CPI_PRESS)
+    if p.get("lastPress"):
+        p = press(p["lastPress"]["url"].rsplit("/", 1)[-1])
+    urls = [t["url"] for t in p["tables"] if t["title"].strip() == CPI_TABLE and t["type"] == "xls"]
+    need(p["title"].strip() == "Tüketici Fiyat Endeksi" and len(urls) == 1, "TÜİK's latest price bulletin does not have the usual table.")
+    rows = [[y, m, round(v, 6)] for y, m, v in read_cpi(fetch("https://veriportali.tuik.gov.tr" + urls[0])) if y >= first]
+    need(sum(y == first for y, _, _ in rows) == 12, f"TÜİK's prices do not cover all of {first}.")
+    path = DATA / "cpi_monthly.csv"
+    if path.exists():
+        with open(path) as f:
+            shown = max((int(r["year"]), int(r["month"])) for r in csv.DictReader(f))
+        need(tuple(rows[-1][:2]) >= shown, f"TÜİK's prices end in {rows[-1][1]}/{rows[-1][0]}, before the page's {shown[1]}/{shown[0]}.")
     return rows
 
 
@@ -123,12 +167,14 @@ def main():
         new["wid_percentiles"] = text(["year", "percentile", "value", "data_quality"], rows)
     d = deflators(last)
     new["deflators"] = text(["income_year", "cpi_turkiye_2010", "try_per_usd", "cpi_us_2010"], [[y] + [round(d[y][k], 6) for k in ("cpi_turkiye_2010", "try_per_usd", "cpi_us_2010")] for y in sorted(d)])
+    prices = monthly_prices(last)
+    new["cpi_monthly"] = text(["year", "month", "index"], prices)
     changed = [n for n, t in new.items() if (DATA / f"{n}.csv").read_text().replace("\r\n", "\n") != t]
     for n in changed:
         (DATA / f"{n}.csv").write_text(new[n])
-    if changed:
-        (DATA / "updated.txt").write_text(datetime.date.today().isoformat() + "\n")  # the date stamp on the page
-    print(f"TÜİK incomes run to {last}. " + (f"Updated: {', '.join(changed)}." if changed else "Nothing new."))
+    if set(changed) - {"cpi_monthly"}:
+        (DATA / "updated.txt").write_text(datetime.date.today().isoformat() + "\n")  # the date stamp on the income page
+    print(f"TÜİK incomes run to {last} and prices to {prices[-1][1]}/{prices[-1][0]}. " + (f"Updated: {', '.join(changed)}." if changed else "Nothing new."))
 
 
 if __name__ == "__main__":
