@@ -27,6 +27,6 @@ Step through the Central Bank of Türkiye's Inflation Reports since late 2023. S
 
 ## [Turkish Banking Monitor](bank-monitor.qmd)
 
-**Work in progress.** Follow lending, bad loans, funding, capital and profit at Türkiye's state, domestic private and foreign banks since 2003. An early-warning page shows which indicators look stretched against their own history. The data come from BDDK.
+**Work in progress.** Follow lending, interest rates, bad loans, funding, capital and profit at Türkiye's state, domestic private and foreign banks since 2003. An early-warning page shows which indicators look stretched against their own history. The data come from BDDK and the central bank.
 
 [Open the tool](bank-monitor.qmd) · [Türkçe](bank-monitor.html?lang=tr)
