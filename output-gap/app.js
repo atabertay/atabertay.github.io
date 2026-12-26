@@ -23,7 +23,6 @@ const picked = () => typeof mode === 'number' ? mode : mode === 'latest' ? lates
 const shown = (i) => mode === 'all' ? true : mode === 'year' ? i === 0 || i === latest() || /-I$/.test(reports[i].name) : i === picked();
 const shade = (i) => d3.interpolateRgb('#c3cedc', '#12406f')(i / latest());
 
-const mixed = (r) => r.n > 1 && r.worst[0] < -0.3 && r.worst[1] > 0.3;
 const setMode = (m) => { mode = m; draw(); };
 const stop = () => { clearInterval(timer); timer = null; label(); };
 const label = () => { $('og-play').textContent = timer ? t('Pause', 'Durdur') : t('Play', 'Oynat'); };
@@ -92,27 +91,21 @@ const chart = () => {
   box.replaceChildren(svg.node(), tip);
 };
 
+// Forecast minus outcome for each report (rows) and distance from the report (columns).
+const COLS = d3.range(-1, 7);
+const tint = (v) => d3.interpolateRgb('#f6f7f9', v < 0 ? '#1d4f91' : '#b87708')(Math.min(1, Math.abs(v) / 2.8));
 const errors = () => {
-  const box = $('og-errors'), W = box.clientWidth, H = 300, narrow = W < 560, m = {l: 34, r: 4, t: 22, b: narrow ? 58 : 30};
-  const list = reports.filter((r) => r.n), x = d3.scaleBand(list.map((r) => r.name), [m.l, W - m.r]).padding(0.28), lo = Math.min(-0.5, d3.min(list, (r) => r.error)), hi = Math.max(0.5, d3.max(list, (r) => r.error));
-  const y = d3.scaleLinear([lo - 0.25, hi + 0.1], [H - m.b, m.t]);
-  const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'group').attr('aria-label', t('Forecast error by report', 'Raporlara göre tahmin hatası'));
-  for (const v of y.ticks(5)) {
-    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(v)).attr('y2', y(v)).attr('stroke', v ? 'var(--cds-chart-grid)' : '#59636f');
-    svg.append('text').attr('class', 'tick').attr('x', m.l - 6).attr('y', y(v) + 4).attr('text-anchor', 'end').text(num(v));
-  }
-  list.forEach((r) => {
-    const i = reports.indexOf(r), up = r.error > 0, g = svg.append('g').attr('role', 'button').attr('tabindex', 0).attr('aria-label', `${r.name}: ${signed(r.error)}`);
-    g.append('rect').attr('x', x(r.name)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent');
-    g.append('rect').attr('class', 'bar').attr('x', x(r.name)).attr('width', x.bandwidth()).attr('y', Math.min(y(0), y(r.error))).attr('height', Math.max(1.5, Math.abs(y(r.error) - y(0)))).attr('rx', 2)
-      .attr('fill', '#2a68b8').attr('opacity', picked() !== null && picked() !== i ? 0.25 : r.n < 4 ? 0.5 : 1);
-    g.append('text').attr('x', x(r.name) + x.bandwidth() / 2).attr('y', up ? y(r.error) - 6 : y(r.error) + 14).attr('text-anchor', 'middle').style('font-weight', 600).style('font-size', narrow ? '10.5px' : '12.5px').text(signed(r.error));
-    const lab = g.append('text').attr('class', 'tick').attr('text-anchor', narrow ? 'end' : 'middle').text(r.name), c = x(r.name) + x.bandwidth() / 2;
-    if (narrow) lab.attr('transform', `translate(${c + 4},${H - m.b + 8}) rotate(-90)`); else lab.attr('x', c).attr('y', H - 8);
-    const go = () => { if (timer) stop(); setMode(i); };
-    g.on('click', go).on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-  });
-  box.replaceChildren(svg.node());
+  const cell = (r, h) => {
+    const m = r.misses.find((k) => k.h === h);
+    if (!m) return '<td class="og-none"></td>';
+    const tip = t(`${quarter(m.quarter)}: forecast ${pc(m.gap)}, outcome ${pc(m.real)}`, `${quarter(m.quarter)}: tahmin ${pc(m.gap)}, gerçekleşme ${pc(m.real)}`);
+    return `<td title="${tip}" style="background:${tint(m.miss)};color:${d3.lab(tint(m.miss)).l < 56 ? '#fff' : '#1f2328'}">${signed(m.miss)}</td>`;
+  };
+  const mean = (h) => { const m = reports.flatMap((r) => r.misses.filter((k) => k.h === h)); return m.length ? `<td title="${t(`${m.length} reports`, `${m.length} rapor`)}">${num(d3.mean(m, (k) => Math.abs(k.miss)))}</td>` : '<td></td>'; };
+  $('og-errors').innerHTML = `<table class="og-grid"><thead><tr><td></td><th colspan="${COLS.length}" scope="colgroup">${t('Quarters after the report', 'Rapordan sonraki çeyrek sayısı')}</th></tr>
+    <tr><th scope="col">${t('Report', 'Rapor')}</th>${COLS.map((h) => `<th scope="col">${h > 0 ? '+' : ''}${num(h, 0)}</th>`).join('')}</tr></thead>
+    <tbody>${reports.map((r, i) => `<tr data-row="${i}"${picked() !== null && picked() !== i ? ' class="og-dim"' : ''}><th scope="row"><button type="button">${r.name}</button></th>${COLS.map((h) => cell(r, h)).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><th scope="row">${t('Average size', 'Ortalama büyüklük')}</th>${COLS.map(mean).join('')}</tr></tfoot></table>`;
 };
 
 // The quarter in which each report's path is lowest, against the quarter of the report itself.
@@ -146,26 +139,24 @@ const troughs = () => {
 };
 
 const text = () => {
-  const i = picked(), r = i === null ? null : reports[i], full = reports.filter((q) => q.n === 4), worst = d3.least(full, (q) => q.error), end = real[real.length - 1];
+  const i = picked(), r = i === null ? null : reports[i], end = real[real.length - 1];
   const low = d3.least(reports.flatMap((q) => q.forecast.filter((d) => byQuarter.has(d.quarter)).map((d) => ({...d, name: q.name}))), (d) => d.gap);
   if (!r) $('og-lead').innerHTML = t(`Inflation Reports since late 2023 saw the output gap falling as low as <b>${pc(low.gap)}</b> (report ${low.name}). The CBRT now estimates that it was <b>${pc(end.average)}</b> in ${quarter(end.quarter)}, the lowest point so far.`,
     `2023 sonundan bu yana Enflasyon Raporları çıktı açığının <b>${pc(low.gap)}</b> düzeyine kadar düşeceğini öngördü (${low.name} raporu). TCMB’nin bugünkü tahminine göre açık ${quarter(end.quarter)}te <b>${pc(end.average)}</b> oldu ve bu şimdiye kadarki en düşük değer.`);
   else {
-    const f = r.forecast, dip = d3.least(f, (d) => d.gap), miss = r.n ? (Math.abs(r.error) < 0.05 ? t('almost exactly in line with', 'neredeyse aynı') : null) : null;
+    const dip = r.low, big = d3.greatest(r.misses, (k) => Math.abs(k.miss)), far = d3.max(r.misses, (k) => k.h);
     const a = t(`Report <b>${r.name}</b> expected the gap to bottom out at <b>${pc(dip.gap)}</b> in ${quarter(dip.quarter)}.`, `<b>${r.name}</b> raporu, açığın en düşük değerine ${quarter(dip.quarter)}te <b>${pc(dip.gap)}</b> ile ulaşacağını öngördü.`);
-    const n = r.n === 1 ? t('Over the first quarter it forecast', 'Öngördüğü ilk çeyrekte') : t(`Over the first ${r.n} quarters it forecast`, `Öngördüğü ilk ${r.n} çeyrekte`);
-    const b = !r.n ? t('No outcome is available for it yet.', 'Henüz karşılaştırılacak bir gerçekleşme yok.') : miss ? t(`${n}, it was almost exactly in line with the latest estimate.`, `${n} en son tahminle neredeyse aynı değerleri verdi.`)
-      : t(`${n}, it was ${num(Math.abs(r.error))} points ${r.error < 0 ? 'below' : 'above'} the latest estimate on average.`, `${n} en son tahminin ortalama ${num(Math.abs(r.error))} puan ${r.error < 0 ? 'altında' : 'üstünde'} kaldı.`);
-    // Misses in both directions can cancel out in the average, so say so.
-    const c = mixed(r) ? t(` The average hides misses in both directions, from ${signed(r.worst[0])} to ${signed(r.worst[1])} points.`, ` Ortalama, iki yöndeki sapmaları gizliyor: ${signed(r.worst[0])} ile ${signed(r.worst[1])} puan arasında.`) : '';
-    const even = mixed(r) && miss ? t(`${n}, its misses averaged out to almost zero.`, `${n} sapmalarının ortalaması sıfıra çok yakın.`) : b;
-    $('og-lead').innerHTML = `${a} ${even}${c}`;
+    const b = far === undefined || far < 0 ? t('It is too early to judge its forecasts: every quarter with an outcome had already ended when the report came out.', 'Tahminlerini değerlendirmek için henüz erken: Gerçekleşmesi belli olan çeyrekler, rapor yayımlandığında bitmişti.')
+      : (Math.abs(big.miss) < 0.1 ? t('So far it is very close to the latest estimate.', 'Şimdiye kadar en son tahmine çok yakın.')
+        : t(`Its largest miss so far is for ${quarter(big.quarter)}: it put the gap ${num(Math.abs(big.miss))} points too ${big.miss < 0 ? 'low' : 'high'}.`, `Şimdiye kadarki en büyük sapması ${quarter(big.quarter)} için: Açığı ${num(Math.abs(big.miss))} puan fazla ${big.miss < 0 ? 'düşük' : 'yüksek'} öngördü.`))
+        + (far < 3 ? t(' Only near quarters have an outcome yet, so this may change.', ' Henüz yalnızca yakın çeyreklerin gerçekleşmesi belli, bu yüzden değişebilir.') : '');
+    $('og-lead').innerHTML = `${a} ${b}`;
   }
-  $('og-miss').innerHTML = t(`Report <b>${worst.name}</b> missed by the most: it put the gap ${num(-worst.error)} points too low on average over a year. Demand held up better than the CBRT expected.`,
-    `En büyük sapma <b>${worst.name}</b> raporunda: Bir yıl boyunca açığı ortalama ${num(-worst.error)} puan fazla düşük öngördü. Talep, TCMB’nin beklediğinden daha güçlü seyretti.`);
-  const hid = d3.least(full.filter(mixed), (q) => Math.abs(q.error));
-  $('og-cancel').textContent = hid ? t(`misses in both directions can cancel out. Report ${hid.name} averages ${signed(hid.error)}, but its quarterly misses run from ${signed(hid.worst[0])} to ${signed(hid.worst[1])} points.`,
-    `iki yöndeki sapmalar birbirini götürebilir. ${hid.name} raporunun ortalaması ${signed(hid.error)}, ama çeyreklik sapmaları ${signed(hid.worst[0])} ile ${signed(hid.worst[1])} puan arasında.`) : t('misses in both directions can cancel out.', 'iki yöndeki sapmalar birbirini götürebilir.');
+  // The same reports at both distances, so that newer reports with only near quarters do not flatter the first number.
+  const miss = (q, h) => q.misses.find((k) => k.h === h), both = reports.filter((q) => miss(q, 0) && miss(q, 3)), size = (h) => num(d3.mean(both, (q) => Math.abs(miss(q, h).miss)));
+  const allLow = reports.every((q) => q.misses.every((k) => k.h < 2 || k.h > 6 || k.miss < 0));
+  $('og-miss').innerHTML = t(`Misses grow with distance. In the ${both.length} reports that have both, they average <b>${size(0)} points</b> for the quarter of the report and <b>${size(3)} points</b> three quarters later.${allLow ? ' Every forecast for two to six quarters ahead has been too low so far.' : ''}`,
+    `Uzaklık arttıkça sapma büyüyor. İkisi de bilinen ${both.length} raporda ortalama sapma, raporun yayımlandığı çeyrek için <b>${size(0)} puan</b>, üç çeyrek sonrası için <b>${size(3)} puan</b>.${allLow ? ' İki ila altı çeyrek ilerisi için yapılan her tahmin şimdiye kadar fazla düşük kaldı.' : ''}`);
   const a0 = reports[0], z = reports[latest()], moved = index(z.low.quarter) - index(a0.low.quarter), passed = z.issued - a0.issued, ahead = d3.extent(reports, (q) => index(q.low.quarter) - q.issued);
   const earlier = reports.some((q, k) => k && index(q.low.quarter) < index(reports[k - 1].low.quarter));
   $('og-shift').innerHTML = t(`The CBRT has ${earlier ? 'moved' : 'kept moving'} the low point later: from <b>${quarter(a0.low.quarter)}</b> in report ${a0.name} to <b>${quarter(z.low.quarter)}</b> in report ${z.name}, ${moved} quarters later over ${passed} quarters.${earlier ? '' : ' No report brought it forward.'} It was always ${ahead[0]} to ${ahead[1]} quarters ahead.`,
@@ -197,13 +188,13 @@ Promise.all([read('forecasts', (d) => ({...d, gap: +d.gap})), read('realised', (
   real = r.filter((d) => d.quarter >= '2022Q4');
   reports = d3.groups(f, (d) => d.report).map(([name, d]) => {
     const estimate = d.filter((k) => k.kind === 'estimate'), forecast = d.filter((k) => k.kind === 'forecast');
-    const done = forecast.slice(0, 4).filter((k) => byQuarter.has(k.quarter));
     const low = d3.least(forecast, (k) => k.gap), j = forecast.indexOf(low), close = (k) => forecast[k] && forecast[k].gap <= low.gap + 0.1001;
     let from = j, to = j;
     while (close(from - 1)) from--;
     while (close(to + 1)) to++;
     const [year, part] = name.split('-'), issued = +year * 4 + ['I', 'II', 'III', 'IV'].indexOf(part);
-    return {name, estimate, forecast, low, near: [index(forecast[from].quarter), index(forecast[to].quarter)], issued, worst: d3.extent(done, (k) => k.gap - byQuarter.get(k.quarter).average), n: done.length, error: d3.mean(done, (k) => k.gap - byQuarter.get(k.quarter).average)};
+    const misses = forecast.filter((k) => byQuarter.has(k.quarter)).map((k) => { const out = byQuarter.get(k.quarter).average; return {quarter: k.quarter, gap: k.gap, real: out, miss: k.gap - out, h: index(k.quarter) - issued}; });
+    return {name, estimate, forecast, low, near: [index(forecast[from].quarter), index(forecast[to].quarter)], issued, misses};
   });
   $('og-step').max = latest();
   $('og-step').addEventListener('input', (e) => { if (timer) stop(); setMode(+e.target.value); });
@@ -215,6 +206,7 @@ Promise.all([read('forecasts', (d) => ({...d, gap: +d.gap})), read('realised', (
     p.style.left = `${scrollX + Math.max(12, Math.min(b.left, wide - p.offsetWidth - 12))}px`;
     p.style.top = `${scrollY + b.bottom + 6}px`;
   }));
+  $('og-errors').addEventListener('click', (e) => { const row = e.target.closest('[data-row]'); if (!row) return; if (timer) stop(); const i = +row.dataset.row, key = e.target.closest('button'); setMode(i); if (key) document.querySelector(`#og-errors [data-row="${i}"] button`).focus(); });
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (timer) stop(); setMode(b.dataset.mode); }));
   document.querySelectorAll('[data-lang-set]').forEach((b) => b.addEventListener('click', () => {
     lang = b.dataset.langSet;

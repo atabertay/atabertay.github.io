@@ -26,3 +26,18 @@
 .og-x{border:0;background:none;color:#1a5fb4;font-size:13.5px;min-height:32px;padding:0 4px;cursor:pointer}
 .og-pop ul{margin:0;padding-left:18px}
 .og-pop li{margin:5px 0}
+/* Grid of misses */
+.og-gridkey{display:flex;font-size:14px;color:var(--color-fg-muted);margin:10px 0 8px}
+.og-gridkey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.og-none{background:repeating-linear-gradient(135deg,#fff 0 4px,#eef0f3 4px 5px)}
+.og-gridkey .og-none{border:1px solid #d5dbe2}
+.og-grid{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;margin:0;font-size:13.5px;font-variant-numeric:tabular-nums}
+.og-grid th,.og-grid td{padding:0;height:30px;text-align:center;border:0;border-radius:3px;vertical-align:middle}
+.og-grid thead th{font-weight:500;color:var(--color-fg-muted);height:24px}
+.og-grid tr>:first-child{width:96px;text-align:left;line-height:1.2}
+.og-grid tbody tr{cursor:pointer}
+.og-grid tbody button{border:0;background:none;padding:0;min-height:30px;width:100%;text-align:left;font:inherit;font-weight:500;color:inherit;cursor:pointer}
+.og-grid tbody button:focus-visible{outline:2px solid #1a5fb4}
+.og-grid .og-dim{opacity:.35}
+.og-grid tfoot th,.og-grid tfoot td{height:38px;border-top:1px solid #59636f;border-radius:0;font-weight:600}
+@media (max-width:560px){.og-grid{font-size:10.5px;border-spacing:1px}.og-grid tr>:first-child{width:52px}}
