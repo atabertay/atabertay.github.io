@@ -67,7 +67,9 @@ const derive = (g) => {
   out.real = make((i) => ok(out.fxadj[i]) && ok(inflation[i]) ? ((1 + out.fxadj[i] / 100) / (1 + inflation[i] / 100) - 1) * 100 : null);
   out.ld = make((i) => L[i] / D[i] * 100);
   out.npl = x.npl_ratio; out.dnpl = make((i) => ok(back(x.npl_ratio, i, 12)) ? x.npl_ratio[i] - x.npl_ratio[i - 12] : null);
-  out.cover = x.coverage; out.car = x.car; out.liquid = x.liquidity_1m;
+  out.cover = x.coverage; out.car = x.car;
+  // Without debts to public bodies: that line was under 1% of the total until foreign banks' figure jumped 178-fold in July 2026.
+  out.liquid = make((i) => ok(x.liquid_debts_1m[i]) ? x.liquid_assets_1m[i] / (x.liquid_debts_1m[i] - (x.public_debts_1m[i] ?? 0)) * 100 : null);
   out.fxdep = make((i) => x.deposits_fx[i] / D[i] * 100); out.bankdebt = make((i) => x.bank_debt[i] / x.assets[i] * 100);
   out.lev = make((i) => x.equity[i] / x.assets[i] * 100);
   out.roe = make((i) => ok(profit[i]) && ok(E[i]) ? profit[i] / E[i] * 100 : null);
@@ -148,7 +150,7 @@ const VIEWS = {
   funding: () => [
     card(t('Loans / deposits, by owner', 'Sahipliğe göre kredi / mevduat'), t('Above 100%, banks fund part of their loans from other sources. These rest on borrowing that can dry up faster.', '%100’ün üstünde bankalar kredilerin bir kısmını mevduat dışından fonlar. Bu kaynaklar daha hızlı kuruyabilir.'), byOwner('ld'), {fmt: p0}),
     card(t('Foreign-currency share of deposits, by owner', 'Sahipliğe göre mevduatta yabancı para payı'), t('Includes precious metal accounts. Between December 2021 and 2025, FX-protected lira deposits lowered this share without removing the currency risk from the economy.', 'Kıymetli maden hesapları dahil. Aralık 2021 ile 2025 arasında kur korumalı mevduat bu payı düşürdü, ama kur riskini ekonomiden kaldırmadı.'), byOwner('fxdep'), {fmt: p0}),
-    card(t('1-month liquidity ratio, by owner', 'Sahipliğe göre 1 aylık likidite yeterlilik oranı'), t('Assets maturing within a month against liabilities due within a month. The series starts in April 2007.', 'Bir ay içinde vadesi gelen varlıkların yükümlülüklere oranı. Seri Nisan 2007’de başlıyor.'), byOwner('liquid'), {fmt: p0, from: '2007-04'})],
+    card(t('1-month liquidity ratio, by owner', 'Sahipliğe göre 1 aylık likidite yeterlilik oranı'), t('Assets maturing within a month against liabilities due within a month. The series starts in April 2007 and leaves out debts to public bodies (see “How I built this”).', 'Bir ay içinde vadesi gelen varlıkların yükümlülüklere oranı. Seri Nisan 2007’de başlıyor ve kamu kurumlarına borçları içermiyor (bkz. “Nasıl hazırladım?”).'), byOwner('liquid'), {fmt: p0, from: '2007-04'})],
   capital: () => [
     card(t('Capital adequacy ratio, by owner', 'Sahipliğe göre sermaye yeterliliği oranı'), t('The ratio has dropped every January since 2023, so compare the same month across years.', 'Oran 2023’ten bu yana her ocakta düşüyor, bu yüzden farklı yılların aynı ayını karşılaştırın.'), byOwner('car'), {fmt: p1}),
     card(t(`Return on equity and inflation: ${who(group)}`, `Özkaynak kârlılığı ve enflasyon: ${who(group)}`), t('When the return is below inflation, banks’ equity shrinks in real terms unless owners add capital.', 'Kârlılık enflasyonun altındaysa, ortaklar sermaye eklemedikçe bankaların özkaynağı reel olarak erir.'), [{name: name('inflation'), color: '#d0701a', data: S[group].inflation}, {name: name('roe'), color: '#1f5fb0', data: S[group].roe, strong: true}], {zero: 1, fmt: p1}),
