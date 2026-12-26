@@ -237,7 +237,7 @@ def main():
     with open(OUT / 'macro.csv', 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['month', 'usdtry', 'cpi'])
-        for m in months:
+        for m in months + sorted(k for k in cpi if k > last):  # prices usually run ahead of the bank data
             w.writerow([m, f"{rows[(m, 'sector')]['assets'] / usd[m]:.5f}" if usd.get(m) else '', f'{cpi[m]:.4f}' if m in cpi else ''])
     print('Saved', len(months), 'months to', last)
 
