@@ -15,3 +15,14 @@
 .og-key .og-near{width:6px;height:14px;border-radius:3px;background:#bfd2ea;vertical-align:-3px}
 .og-key .og-grey{border-top-color:#59636f}
 .iv-line#og-trough{min-height:340px}
+/* "How to read this" buttons and their pop-ups */
+.og-title{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.og-help{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px 0 7px;border:1px solid #c9d8ec;border-radius:16px;background:#f3f7fc;color:#1a5fb4;font:500 13px/1 inherit;font-family:inherit;cursor:pointer}
+.og-help:hover{background:#e4edf8}
+.og-help i{width:17px;height:17px;border-radius:50%;background:#1a5fb4;color:#fff;font-style:normal;font-size:12px;font-weight:600;line-height:17px;text-align:center}
+.og-help:focus-visible,.og-x:focus-visible{outline:2px solid #1a5fb4;outline-offset:2px}
+.og-pop{position:absolute;inset:auto;margin:0;width:min(440px,calc(100vw - 24px));padding:14px 16px 16px;border:1px solid #d5dbe2;border-radius:12px;background:#fff;color:var(--color-fg,#1f2328);box-shadow:0 8px 28px rgba(20,30,45,.18);font-size:14.5px;line-height:1.5}
+.og-pop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.og-x{border:0;background:none;color:#1a5fb4;font-size:13.5px;min-height:32px;padding:0 4px;cursor:pointer}
+.og-pop ul{margin:0;padding-left:18px}
+.og-pop li{margin:5px 0}

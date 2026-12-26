@@ -23,6 +23,7 @@ const picked = () => typeof mode === 'number' ? mode : mode === 'latest' ? lates
 const shown = (i) => mode === 'all' ? true : mode === 'year' ? i === 0 || i === latest() || /-I$/.test(reports[i].name) : i === picked();
 const shade = (i) => d3.interpolateRgb('#c3cedc', '#12406f')(i / latest());
 
+const mixed = (r) => r.n > 1 && r.worst[0] < -0.3 && r.worst[1] > 0.3;
 const setMode = (m) => { mode = m; draw(); };
 const stop = () => { clearInterval(timer); timer = null; label(); };
 const label = () => { $('og-play').textContent = timer ? t('Pause', 'Durdur') : t('Play', 'Oynat'); };
@@ -155,10 +156,16 @@ const text = () => {
     const n = r.n === 1 ? t('Over the first quarter it forecast', 'Öngördüğü ilk çeyrekte') : t(`Over the first ${r.n} quarters it forecast`, `Öngördüğü ilk ${r.n} çeyrekte`);
     const b = !r.n ? t('No outcome is available for it yet.', 'Henüz karşılaştırılacak bir gerçekleşme yok.') : miss ? t(`${n}, it was almost exactly in line with the latest estimate.`, `${n} en son tahminle neredeyse aynı değerleri verdi.`)
       : t(`${n}, it was ${num(Math.abs(r.error))} points ${r.error < 0 ? 'below' : 'above'} the latest estimate on average.`, `${n} en son tahminin ortalama ${num(Math.abs(r.error))} puan ${r.error < 0 ? 'altında' : 'üstünde'} kaldı.`);
-    $('og-lead').innerHTML = `${a} ${b}`;
+    // Misses in both directions can cancel out in the average, so say so.
+    const c = mixed(r) ? t(` The average hides misses in both directions, from ${signed(r.worst[0])} to ${signed(r.worst[1])} points.`, ` Ortalama, iki yöndeki sapmaları gizliyor: ${signed(r.worst[0])} ile ${signed(r.worst[1])} puan arasında.`) : '';
+    const even = mixed(r) && miss ? t(`${n}, its misses averaged out to almost zero.`, `${n} sapmalarının ortalaması sıfıra çok yakın.`) : b;
+    $('og-lead').innerHTML = `${a} ${even}${c}`;
   }
   $('og-miss').innerHTML = t(`Report <b>${worst.name}</b> missed by the most: it put the gap ${num(-worst.error)} points too low on average over a year. Demand held up better than the CBRT expected.`,
     `En büyük sapma <b>${worst.name}</b> raporunda: Bir yıl boyunca açığı ortalama ${num(-worst.error)} puan fazla düşük öngördü. Talep, TCMB’nin beklediğinden daha güçlü seyretti.`);
+  const hid = d3.least(full.filter(mixed), (q) => Math.abs(q.error));
+  $('og-cancel').textContent = hid ? t(`misses in both directions can cancel out. Report ${hid.name} averages ${signed(hid.error)}, but its quarterly misses run from ${signed(hid.worst[0])} to ${signed(hid.worst[1])} points.`,
+    `iki yöndeki sapmalar birbirini götürebilir. ${hid.name} raporunun ortalaması ${signed(hid.error)}, ama çeyreklik sapmaları ${signed(hid.worst[0])} ile ${signed(hid.worst[1])} puan arasında.`) : t('misses in both directions can cancel out.', 'iki yöndeki sapmalar birbirini götürebilir.');
   const a0 = reports[0], z = reports[latest()], moved = index(z.low.quarter) - index(a0.low.quarter), passed = z.issued - a0.issued, ahead = d3.extent(reports, (q) => index(q.low.quarter) - q.issued);
   const earlier = reports.some((q, k) => k && index(q.low.quarter) < index(reports[k - 1].low.quarter));
   $('og-shift').innerHTML = t(`The CBRT has ${earlier ? 'moved' : 'kept moving'} the low point later: from <b>${quarter(a0.low.quarter)}</b> in report ${a0.name} to <b>${quarter(z.low.quarter)}</b> in report ${z.name}, ${moved} quarters later over ${passed} quarters.${earlier ? '' : ' No report brought it forward.'} It was always ${ahead[0]} to ${ahead[1]} quarters ahead.`,
@@ -196,11 +203,18 @@ Promise.all([read('forecasts', (d) => ({...d, gap: +d.gap})), read('realised', (
     while (close(from - 1)) from--;
     while (close(to + 1)) to++;
     const [year, part] = name.split('-'), issued = +year * 4 + ['I', 'II', 'III', 'IV'].indexOf(part);
-    return {name, estimate, forecast, low, near: [index(forecast[from].quarter), index(forecast[to].quarter)], issued, n: done.length, error: d3.mean(done, (k) => k.gap - byQuarter.get(k.quarter).average)};
+    return {name, estimate, forecast, low, near: [index(forecast[from].quarter), index(forecast[to].quarter)], issued, worst: d3.extent(done, (k) => k.gap - byQuarter.get(k.quarter).average), n: done.length, error: d3.mean(done, (k) => k.gap - byQuarter.get(k.quarter).average)};
   });
   $('og-step').max = latest();
   $('og-step').addEventListener('input', (e) => { if (timer) stop(); setMode(+e.target.value); });
   $('og-play').addEventListener('click', play);
+  // Open each pop-up just below its button, inside the window.
+  document.querySelectorAll('.og-pop').forEach((p) => p.addEventListener('toggle', (e) => {
+    if (e.newState !== 'open') return;
+    const b = document.querySelector(`.og-help[popovertarget="${p.id}"]`).getBoundingClientRect(), wide = document.documentElement.clientWidth;
+    p.style.left = `${scrollX + Math.max(12, Math.min(b.left, wide - p.offsetWidth - 12))}px`;
+    p.style.top = `${scrollY + b.bottom + 6}px`;
+  }));
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { if (timer) stop(); setMode(b.dataset.mode); }));
   document.querySelectorAll('[data-lang-set]').forEach((b) => b.addEventListener('click', () => {
     lang = b.dataset.langSet;
