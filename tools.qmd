@@ -24,3 +24,9 @@ Follow the income shares and real incomes of 20 equal income groups since the 20
 Step through the Central Bank of Türkiye's Inflation Reports since late 2023. See how each one expected demand to develop, and how that compares with the central bank's latest estimate.
 
 [Open the tool](output-gap.qmd) · [Türkçe](output-gap.html?lang=tr)
+
+## [Turkish Banking Monitor](bank-monitor.qmd)
+
+Follow lending, bad loans, funding, capital and profit at Türkiye's state, domestic private and foreign banks since 2003. An early-warning page shows which indicators look stretched against their own history. The data come from BDDK.
+
+[Open the tool](bank-monitor.qmd) · [Türkçe](bank-monitor.html?lang=tr)

@@ -7,9 +7,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 13 * * 2,5"
-  push:
-    branches: [bank-monitor]
-    paths: ['scripts/update_banks.py', 'scripts/bddk_cert.sh', '.github/workflows/update-banks.yml']
 
 permissions:
   contents: write
