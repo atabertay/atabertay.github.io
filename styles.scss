@@ -109,6 +109,8 @@ h2 { font-size: 1.45rem; margin-top: 2.5rem; padding-bottom: 0.35rem; border-bot
 .ol-question { display: flex; justify-content: space-between; gap: 1rem; width: 100%; padding: 0.7rem 0; text-align: left; font-weight: 600; color: $primary; }
 .ol-question:hover { color: $link-color; }
 .ol-answer { padding: 0 2rem 0.8rem 0; }
+.ol-cite { font-size: 0.9em; }
+span.ol-cite { color: $muted; }
 .abs-toggle:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
 /* Home: "My work in one line" sits in its own box, clear of the hero */

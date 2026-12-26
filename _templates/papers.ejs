@@ -12,7 +12,7 @@
     <% for (const l of (item.links || [])) { %><a href="<%- l.url %>"><%= l.name %></a><% } %>
   </div>
   <% } %>
-  <% if (item.answer) { %><div class="one-line" id="<%- aid %>-line" hidden><strong><%= item.question %></strong> <%= item.answer %></div><% } %>
+  <% if (item.answer) { %><div class="one-line" id="<%- aid %>-line" hidden><strong><%= item.question %></strong> <%= item.answer %><% if (item.cite) { %> <span class="ol-cite"><%= item.cite %></span><% } %></div><% } %>
   <% if (item.abstract) { %><div class="paper-abstract" id="<%- aid %>" hidden><%= item.abstract %></div><% } %>
 </div>
 <% } %>

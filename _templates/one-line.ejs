@@ -3,7 +3,7 @@
 <% items.forEach((item, i) => { %>
 <div class="ol-item" <%= metadataAttrs(item) %>>
   <button type="button" class="abs-toggle ol-question" aria-expanded="false" aria-controls="ol-<%- i %>"><%= item.question %></button>
-  <div class="ol-answer" id="ol-<%- i %>" hidden><%= item.answer %><% if (item.url) { %> <a href="<%- item.url %>">Read the paper</a><% } %></div>
+  <div class="ol-answer" id="ol-<%- i %>" hidden><%= item.answer %><% if (item.url) { %> <a class="ol-cite" href="<%- item.url %>"><%= item.cite || "Read the paper" %></a><% } else if (item.cite) { %> <span class="ol-cite"><%= item.cite %></span><% } %></div>
 </div>
 <% }) %>
 </div>
