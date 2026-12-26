@@ -24,3 +24,5 @@
 .iv p.rk-caveat{margin:16px 0 20px}
 @media (max-width:640px){.rk-form{grid-template-columns:repeat(2,minmax(0,1fr))}.rk-form .rk-field:nth-child(2){grid-column:1/-1}#rk-income{max-width:none}}
 .rk-table td:last-child{white-space:nowrap}
+#rk-rent,#rk-interest{font:inherit;font-size:15px;font-variant-numeric:tabular-nums;width:100%;min-height:44px;padding:0 10px;border:1px solid var(--color-border-line);border-radius:10px;background:#fff;color:inherit}
+@media (max-width:640px){.rk-form .rk-field:nth-child(5){grid-column:1/-1}}

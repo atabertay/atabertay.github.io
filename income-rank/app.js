@@ -33,6 +33,7 @@ const cutoff = (q, pts) => {
   return u * Math.exp(Math.log(v / u) * (q - a) / (c - a));
 };
 
+const MONEY = ['rk-income', 'rk-rent', 'rk-interest'];
 let year, cpi, baseIndex, people, households, median;
 const periods = () => {
   const last = cpi[cpi.length - 1], recent = cpi.slice(-12), list = [];
@@ -47,11 +48,16 @@ const read = (s) => { const v = +s.trim().replace(/[.,]\d{1,2}$/, '').replace(/\
 const options = (el, list, keep) => { el.replaceChildren(...list.map(([v, n]) => new Option(n, v))); el.value = list.some(([v]) => String(v) === keep) ? keep : list[0][0]; };
 
 const draw = () => {
-  const income = read($('rk-income').value), adults = +$('rk-adults').value, kids = +$('rk-kids').value;
+  // As TÜİK does: owners and rent-free households get the rent of their home, minus mortgage interest.
+  const home = $('rk-home').value, owns = home !== 'rent', loan = home === 'loan';
+  $('rk-rent-field').hidden = $('rk-rent-help').hidden = !owns;
+  $('rk-interest-field').hidden = $('rk-int-en').hidden = $('rk-int-tr').hidden = !loan;
+  const cash = read($('rk-income').value), rent = owns ? read($('rk-rent').value) : 0, interest = loan ? read($('rk-interest').value) : 0;
+  const income = Math.max(0, cash + rent - interest), adults = +$('rk-adults').value, kids = +$('rk-kids').value;
   const period = periods().find((p) => p.id === $('rk-when').value), k = baseIndex / period.index;
   const size = 1 + 0.5 * (adults - 1) + 0.3 * kids, real = income * k, equiv = real * 12 / size;
   const p = rank(equiv, people), h = rank(real * 12, households), r = Math.min(94, Math.max(5, Math.round(p)));
-  const has = income > 0;
+  const has = cash > 0;
   $('rk-answer').innerHTML = !has ? t('Enter your household’s income to see where you are.', 'Yerinizi görmek için hanenizin gelirini girin.')
     : p >= 95 ? t('Your income is in the <b>highest 5%</b> in Türkiye.', 'Geliriniz Türkiye’de <b>en yüksek %5’in</b> içinde.')
     : p < 5 ? t('Your income is in the <b>lowest 5%</b> in Türkiye.', 'Geliriniz Türkiye’de <b>en düşük %5’in</b> içinde.')
@@ -70,6 +76,8 @@ const draw = () => {
     const moved = change > 0 ? t(`Prices in ${period.of} were ${pct(num(change, 1))} above the ${year} average.`, `${period.of} döneminde fiyatlar ${year} ortalamasının ${pct(num(change, 1))} üzerindeydi.`)
       : t(`Prices in ${period.of} were ${pct(num(-change, 1))} below the ${year} average.`, `${period.of} döneminde fiyatlar ${year} ortalamasının ${pct(num(-change, 1))} altındaydı.`);
     const steps = [
+      ...(rent || interest ? [t(`${tl(cash)} plus ${tl(rent)} in rental value${interest ? `, minus ${tl(interest)} in mortgage interest,` : ''} makes ${tl(income)} a month.`, `${tl(cash)} gelire ${tl(rent)} kira değeri ekleyip${interest ? ` ${tl(interest)} kredi faizini düşünce` : ''} aylık gelir ${tl(income)} olur.`)]
+        : owns ? [t('You have not entered a rent for your home yet, so this result is too low.', 'Konutunuzun kirasını henüz girmediniz, bu yüzden sonuç olduğundan düşük.')] : []),
       same ? t(`Your income is already at ${year} prices: ${tl(income)} a month.`, `Geliriniz zaten ${year} fiyatlarıyla: ayda ${tl(income)}.`)
         : `${moved} ${t(`So ${tl(income)} a month equals ${tl(real)} at ${year} prices.`, `Buna göre aylık ${tl(income)}, ${year} fiyatlarıyla ${tl(real)} eder.`)}`,
       t(`Over a year that makes ${tl(real * 12)}.`, `Bu, yılda ${tl(real * 12)} demektir.`),
@@ -79,8 +87,8 @@ const draw = () => {
     $('rk-steps').replaceChildren(...steps.map((s) => { const li = document.createElement('li'); li.textContent = s; return li; }));
   }
   const nearest = (v) => { const u = v >= 1e5 ? 1000 : 500; return Math.round(v / u) * u; }, monthly = (v) => tl(nearest(v * size / 12 / k));
-  $('rk-take').textContent = t(`Approximate net monthly income for a household like yours (${adults} aged 14 and over, ${kids} younger), at ${period.of} prices.`,
-    `Sizinki gibi bir hane için (14 yaş ve üzeri ${adults} kişi, daha küçük ${kids} çocuk) yaklaşık net aylık gelir, ${period.of} fiyatlarıyla.`);
+  $('rk-take').textContent = t(`Approximate net monthly income for a household like yours (${adults} aged 14 and over, ${kids} younger), at ${period.of} prices.${owns ? ' It includes the rental value of your home.' : ''}`,
+    `Sizinki gibi bir hane için (14 yaş ve üzeri ${adults} kişi, daha küçük ${kids} çocuk) yaklaşık net aylık gelir, ${period.of} fiyatlarıyla.${owns ? ' Konutunuzun kira değeri dahildir.' : ''}`);
   $('rk-cuts').innerHTML = [[t('Higher than 20% of people', 'Her 100 kişiden 20’sinin üzerinde'), cutoff(20, people)], [t('Median: the middle', 'Medyan: tam orta'), median], [t('Highest 20% starts at', 'En yüksek %20’nin başladığı yer'), cutoff(80, people)],
     [t('Highest 10% starts at', 'En yüksek %10’un başladığı yer'), cutoff(90, people)], [t('Highest 5% starts at', 'En yüksek %5’in başladığı yer'), people[19][1]]].map(([n, v]) => `<tr><td>${n}</td><td>${monthly(v)}</td></tr>`).join('');
 };
@@ -95,7 +103,8 @@ const language = () => {
   $('rk-stamp').textContent = t(`Incomes: TÜİK ${year}. Prices: up to ${month(last)}.`, `Gelirler: TÜİK ${year}. Fiyatlar: ${month(last)} itibarıyla.`);
   options($('rk-when'), periods().map((p) => [p.id, p.name]), $('rk-when').value);
   $('rk-income').placeholder = num(90000);
-  const v = read($('rk-income').value); if (v) $('rk-income').value = num(v);
+  options($('rk-home'), [['rent', t('We rent it', 'Kiracıyız')], ['own', t('We own it, no mortgage', 'Bizim, kredi borcu yok')], ['loan', t('We own it, with a mortgage', 'Bizim, kredi borcu var')], ['free', t('We live in it rent-free', 'Kira ödemeden oturuyoruz')]], $('rk-home').value);
+  MONEY.forEach((id) => { const v = read($(id).value); if (v) $(id).value = num(v); });
   draw();
 };
 
@@ -116,7 +125,7 @@ Promise.all(['tuik_people', 'tuik_households', 'cpi_monthly'].map(table)).then((
   options($('rk-adults'), Array.from({length: 10}, (_, i) => [i + 1, i + 1])); options($('rk-kids'), Array.from({length: 9}, (_, i) => [i, i]));
   $('rk-form').addEventListener('input', draw);
   $('rk-form').addEventListener('submit', (e) => e.preventDefault());
-  $('rk-income').addEventListener('change', () => { const v = read($('rk-income').value); $('rk-income').value = v ? num(v) : ''; draw(); });
+  MONEY.forEach((id) => $(id).addEventListener('change', () => { const v = read($(id).value); $(id).value = v ? num(v) : ''; draw(); }));
   document.querySelectorAll('[data-lang-set]').forEach((b) => b.addEventListener('click', () => {
     lang = b.dataset.langSet;
     try { localStorage.setItem('incomes-lang', lang); } catch {}
