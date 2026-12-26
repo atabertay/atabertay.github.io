@@ -11,3 +11,7 @@
 .iv-line.og-errors{min-height:300px}
 .og-errors g[role=button]{cursor:pointer}
 @media (max-width:460px){.iv-seg button[data-mode]{padding:0 11px}}
+.og-key .og-dot{border-radius:50%;background:#2a68b8}
+.og-key .og-near{width:6px;height:14px;border-radius:3px;background:#bfd2ea;vertical-align:-3px}
+.og-key .og-grey{border-top-color:#59636f}
+.iv-line#og-trough{min-height:340px}

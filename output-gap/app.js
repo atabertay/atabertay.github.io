@@ -66,7 +66,7 @@ const chart = () => {
     if (!faint) g.attr('data-report', r.name);
     g.append('path').attr('d', line(r.estimate)).attr('stroke-width', faint ? 1 : one ? 2 : 1.4);
     g.append('path').attr('d', line([r.estimate[r.estimate.length - 1], ...r.forecast])).attr('stroke-width', faint ? 1 : one ? 2.75 : 1.8).attr('stroke-dasharray', '6 4');
-    if (!faint) g.raise();
+    if (!faint) { g.append('circle').attr('cx', x(at(r.low.quarter))).attr('cy', y(r.low.gap)).attr('r', one ? 5 : 3.5).attr('fill', one ? '#12406f' : shade(i)).attr('stroke', '#fff').attr('stroke-width', 1.2); g.raise(); }
   });
   plot.append('path').attr('id', 'og-real').attr('fill', 'none').attr('stroke', 'var(--real)').attr('stroke-width', 3.5).attr('stroke-linejoin', 'round').attr('d', d3.line((d) => x(at(d.quarter)), (d) => y(d.average))(real));
 
@@ -114,6 +114,36 @@ const errors = () => {
   box.replaceChildren(svg.node());
 };
 
+// The quarter in which each report's path is lowest, against the quarter of the report itself.
+const index = (q) => +q.slice(0, 4) * 4 + +q.slice(5) - 1;
+const troughs = () => {
+  const box = $('og-trough'), W = box.clientWidth, H = 340, narrow = W < 560, m = {l: 58, r: 4, t: 14, b: narrow ? 58 : 30};
+  const x = d3.scaleBand(reports.map((r) => r.name), [m.l, W - m.r]).padding(0.28), mid = (r) => x(r.name) + x.bandwidth() / 2;
+  const lo = d3.min(reports, (r) => r.issued), hi = d3.max(reports, (r) => r.near[1]), y = d3.scaleLinear([lo - 0.6, hi + 0.8], [H - m.b, m.t]);
+  const svg = d3.create('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role', 'group').attr('aria-label', t('Quarter of the forecast low point, by report', 'Raporlara göre öngörülen dip çeyreği'));
+  for (let k = lo; k <= hi; k++) {
+    const first = k % 4 === 0;
+    if (k % 2 && !first) continue;
+    svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(k)).attr('y2', y(k)).attr('stroke', first ? '#c9cfd6' : 'var(--cds-chart-grid)');
+    svg.append('text').attr('class', 'tick').attr('x', m.l - 6).attr('y', y(k) + 4).attr('text-anchor', 'end').text(t(`Q${k % 4 + 1} ${Math.floor(k / 4)}`, `${Math.floor(k / 4)} Ç${k % 4 + 1}`));
+  }
+  svg.append('path').attr('fill', 'none').attr('stroke', '#59636f').attr('stroke-width', 1.5).attr('stroke-dasharray', '5 4').attr('d', d3.line(mid, (r) => y(r.issued))(reports));
+  reports.forEach((r, i) => {
+    const k = index(r.low.quarter), g = svg.append('g').attr('role', 'button').attr('tabindex', 0).attr('data-low', r.low.quarter).attr('opacity', picked() !== null && picked() !== i ? 0.35 : 1)
+      .attr('aria-label', `${r.name}: ${quarter(r.low.quarter)}, ${pc(r.low.gap)}`);
+    g.append('rect').attr('x', x(r.name)).attr('width', x.bandwidth()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent');
+    if (r.near[1] > r.near[0]) g.append('rect').attr('class', 'near').attr('x', mid(r) - 4).attr('width', 8).attr('rx', 4).attr('y', y(r.near[1]) - 4).attr('height', y(r.near[0]) - y(r.near[1]) + 8).attr('fill', '#bfd2ea');
+    g.append('circle').attr('cx', mid(r)).attr('cy', y(k)).attr('r', narrow ? 5 : 6).attr('fill', '#2a68b8').attr('stroke', '#fff').attr('stroke-width', 1.5);
+    // On a phone the numbers would run into each other, so only the first, the last, the deepest and the chosen one show.
+    if (!narrow || i === picked() || (picked() === null && (i === 0 || i === latest() || r === d3.least(reports, (q) => q.low.gap)))) g.append('text').attr('x', mid(r)).attr('y', y(r.near[1]) - 10).attr('text-anchor', 'middle').style('font-weight', 600).style('font-size', narrow ? '10.5px' : '12.5px').text(num(r.low.gap));
+    const lab = g.append('text').attr('class', 'tick').attr('text-anchor', narrow ? 'end' : 'middle').text(r.name);
+    if (narrow) lab.attr('transform', `translate(${mid(r) + 4},${H - m.b + 8}) rotate(-90)`); else lab.attr('x', mid(r)).attr('y', H - 8);
+    const go = () => { if (timer) stop(); setMode(i); };
+    g.on('click', go).on('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  box.replaceChildren(svg.node());
+};
+
 const text = () => {
   const i = picked(), r = i === null ? null : reports[i], full = reports.filter((q) => q.n === 4), worst = d3.least(full, (q) => q.error), end = real[real.length - 1];
   const low = d3.least(reports.flatMap((q) => q.forecast.filter((d) => byQuarter.has(d.quarter)).map((d) => ({...d, name: q.name}))), (d) => d.gap);
@@ -129,6 +159,10 @@ const text = () => {
   }
   $('og-miss').innerHTML = t(`Report <b>${worst.name}</b> missed by the most: it put the gap ${num(-worst.error)} points too low on average over a year. Demand held up better than the CBRT expected.`,
     `En büyük sapma <b>${worst.name}</b> raporunda: Bir yıl boyunca açığı ortalama ${num(-worst.error)} puan fazla düşük öngördü. Talep, TCMB’nin beklediğinden daha güçlü seyretti.`);
+  const a0 = reports[0], z = reports[latest()], moved = index(z.low.quarter) - index(a0.low.quarter), passed = z.issued - a0.issued, ahead = d3.extent(reports, (q) => index(q.low.quarter) - q.issued);
+  const earlier = reports.some((q, k) => k && index(q.low.quarter) < index(reports[k - 1].low.quarter));
+  $('og-shift').innerHTML = t(`The CBRT has ${earlier ? 'moved' : 'kept moving'} the low point later: from <b>${quarter(a0.low.quarter)}</b> in report ${a0.name} to <b>${quarter(z.low.quarter)}</b> in report ${z.name}, ${moved} quarters later over ${passed} quarters.${earlier ? '' : ' No report brought it forward.'} It was always ${ahead[0]} to ${ahead[1]} quarters ahead.`,
+    `TCMB dip noktasını ${earlier ? '' : 'sürekli '}erteledi: ${a0.name} raporunda <b>${quarter(a0.low.quarter)}</b>, ${z.name} raporunda <b>${quarter(z.low.quarter)}</b>. Yani ${passed} çeyrekte ${moved} çeyrek ileri kaydı.${earlier ? '' : ' Hiçbir rapor dibi öne çekmedi.'} Dip her raporda ${ahead[0]} ila ${ahead[1]} çeyrek ilerideydi.`);
   const nm = reports[latest()].name;
   $('og-stamp').textContent = t(`Up to Inflation Report ${nm}. Outcomes up to ${quarter(end.quarter)}.`, `En son Enflasyon Raporu: ${nm}. Son gerçekleşme: ${quarter(end.quarter)}.`);
   $('og-step').value = i === null ? latest() : i;
@@ -138,7 +172,7 @@ const text = () => {
   $('og-modes').setAttribute('aria-label', t('Which reports to show', 'Gösterilecek raporlar'));
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
 };
-const draw = () => { text(); chart(); errors(); label(); };
+const draw = () => { text(); chart(); troughs(); errors(); label(); };
 const language = () => {
   document.body.classList.toggle('iv-tr', lang === 'tr');
   document.title = `${TITLES[lang]} – Ata Can Bertay`;
@@ -157,7 +191,12 @@ Promise.all([read('forecasts', (d) => ({...d, gap: +d.gap})), read('realised', (
   reports = d3.groups(f, (d) => d.report).map(([name, d]) => {
     const estimate = d.filter((k) => k.kind === 'estimate'), forecast = d.filter((k) => k.kind === 'forecast');
     const done = forecast.slice(0, 4).filter((k) => byQuarter.has(k.quarter));
-    return {name, estimate, forecast, n: done.length, error: d3.mean(done, (k) => k.gap - byQuarter.get(k.quarter).average)};
+    const low = d3.least(forecast, (k) => k.gap), j = forecast.indexOf(low), close = (k) => forecast[k] && forecast[k].gap <= low.gap + 0.1001;
+    let from = j, to = j;
+    while (close(from - 1)) from--;
+    while (close(to + 1)) to++;
+    const [year, part] = name.split('-'), issued = +year * 4 + ['I', 'II', 'III', 'IV'].indexOf(part);
+    return {name, estimate, forecast, low, near: [index(forecast[from].quarter), index(forecast[to].quarter)], issued, n: done.length, error: d3.mean(done, (k) => k.gap - byQuarter.get(k.quarter).average)};
   });
   $('og-step').max = latest();
   $('og-step').addEventListener('input', (e) => { if (timer) stop(); setMode(+e.target.value); });
