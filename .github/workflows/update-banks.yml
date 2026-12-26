@@ -7,9 +7,6 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "17 13 * * 1-5"
-  push:
-    branches: [bank-weekly]
-    paths: ['scripts/update_banks.py']
 
 permissions:
   contents: write
