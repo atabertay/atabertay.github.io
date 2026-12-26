@@ -1,0 +1,39 @@
+# Refreshes the data behind the banking sector monitor.
+# BDDK publishes a month about five weeks after it ends; the run finds nothing new on the other days.
+# To run it: Actions tab > Update bank data > Run workflow.
+name: Update bank data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 13 * * 2,5"
+  push:
+    branches: [bank-monitor]
+    paths: ['scripts/update_banks.py', 'scripts/bddk_cert.sh', '.github/workflows/update-banks.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: ./scripts/bddk_cert.sh "$RUNNER_TEMP/bddk.pem"
+      - run: SSL_CERT_FILE="$RUNNER_TEMP/bddk.pem" python scripts/update_banks.py
+      - name: Save and publish if anything changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$(git status --porcelain bank-monitor/data)" ]; then echo "Nothing new"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bank-monitor/data
+          git commit -m "Update bank data"
+          git push
+          if [ "$GITHUB_REF_NAME" = main ]; then gh workflow run publish.yml --ref main; fi
