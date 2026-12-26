@@ -111,6 +111,14 @@ h2 { font-size: 1.45rem; margin-top: 2.5rem; padding-bottom: 0.35rem; border-bot
 .ol-answer { padding: 0 2rem 0.8rem 0; }
 .abs-toggle:focus-visible { outline: 2px solid $primary; outline-offset: 2px; }
 
+/* Home: "My work in one line" sits in its own box, clear of the hero */
+#my-work-in-one-line { margin-top: 3rem; padding: 1.5rem 1.75rem 1.25rem; background: $tint; border: 1px solid $rule; border-radius: 12px; }
+#my-work-in-one-line > h2 { margin-top: 0; border-bottom: 0; padding-bottom: 0; }
+#my-work-in-one-line .ol-list { margin: 0.25rem 0 0.9rem; }
+#my-work-in-one-line .ol-item { border-color: darken($rule, 5%); }
+#my-work-in-one-line > p:last-child { margin: 0; font-size: 0.93rem; font-weight: 500; }
+@media (max-width: 720px) { #my-work-in-one-line { margin-top: 2.25rem; padding: 1.2rem 1.1rem 1rem; } }
+
 /* Teaching, media */
 .course { margin-bottom: 0.9rem; }
 .course-meta { color: $muted; font-size: 0.92rem; }
