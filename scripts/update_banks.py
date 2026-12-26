@@ -1,8 +1,9 @@
 """Refresh the data behind bank-monitor.qmd.
 
 Bank data: BDDK's Interactive Monthly Bulletin (advanced view), free and without a key.
+and BDDK's Weekly Bulletin (also the advanced view), from January 2014.
 Prices: TÜİK's consumer price index as passed on by the OECD.
-Writes bank-monitor/data/monthly.csv (one row per month and bank group) and macro.csv.
+Writes bank-monitor/data/monthly.csv (one row per month and bank group), weekly.csv (per week) and macro.csv.
 """
 import csv, datetime as dt, html, io, json, pathlib, re, sys, time, urllib.parse, urllib.request
 
@@ -40,6 +41,26 @@ ITEMS = {
     'public_debts_1m': ('Likidite Durumu-Kamu Kurum ve Kuruluşlarına Borçlar', 'BirAy'),
 }
 RATIOS = {'npl_ratio', 'coverage', 'car', 'demand_share', 'fx_position', 'liquidity_1m'}
+
+# The weekly bulletin: name in our file: (item number, start of BDDK's label, column). It numbers the bank groups differently.
+WEEKLY = 'https://www.bddk.org.tr/BultenHaftalik/tr/Gelismis'
+COLUMN = {'TP': 1, 'YP': 2, 'Toplam': 3}
+WEEKLY_ITEMS = {
+    'loans_tl': ('1.0.1', 'Toplam Krediler', 'TP'),
+    'loans_fx': ('1.0.1', 'Toplam Krediler', 'YP'),
+    'consumer': ('1.0.3', 'Tüketici Kredileri', 'Toplam'),
+    'cards': ('1.0.8', 'Bireysel Kredi Kartları', 'Toplam'),
+    'sme': ('1.0.11', 'KOBİ Kredileri', 'Toplam'),
+    'business_tl': ('1.0.12', 'Ticari ve Diğer Krediler', 'TP'),
+    'npl': ('2.0.1', 'Takipteki Alacaklar', 'Toplam'),
+    'npl_consumer': ('2.0.2', 'Tüketici Kredileri', 'Toplam'),
+    'npl_cards': ('2.0.3', 'Bireysel Kredi Kartları', 'Toplam'),
+    'npl_sme': ('2.0.4', 'KOBİ Kredileri', 'Toplam'),
+    'provisions': ('2.0.6', 'Takipteki Alacaklar Özel Karşılığı', 'Toplam'),
+    'deposits_tl': ('4.0.1', 'Mevduat (Katılım Fonu)', 'TP'),
+    'deposits_fx': ('4.0.1', 'Mevduat (Katılım Fonu)', 'YP'),
+    'bank_debt': ('5.0.9', 'Bankalara Borçlar', 'Toplam'),
+}
 
 
 def fetch(url, data=None, tries=5):
@@ -93,6 +114,59 @@ def series(ids, groups, end, currency='TL'):
             pts[f'{t.year}-{t.month:02}'] = float(v)
         out.append((s['name'], pts))
     return out
+
+
+def weekly(monthly, last):
+    """The whole weekly history, one request for each item and bank group."""
+    page = fetch(WEEKLY)
+    code = {html.unescape(n).strip(): c for c, n in re.findall(r"TarafSec\('(\d+)', ?'([^']+)'\)", page)}
+    ends = [dt.datetime.strptime(d, '%d.%m.%Y').date() for d in re.findall(r'<option value="(\d{1,2}\.\d{2}\.\d{4}) 00:00:00"', page)]
+    end = max(ends)
+    groups = {key: code[tr] for tr, key in GROUPS.values() if key != 'development'}
+
+    def one(item, label, col, group, money='TRY'):
+        d = {'dil': 'tr', 'baslangicTarihi': '3.01.2014', 'bitisTarihi': f'{end.day}.{end.month:02}.{end.year}',
+             'id': item, 'parabirimi': money, 'sutun': COLUMN[col], 'tarafKodu': group}
+        j = json.loads(fetch(WEEKLY + '/KiyaslamaJsonGetir', d))
+        title = j['Baslik'].strip()
+        if not re.sub(r'^[a-z]\) ', '', title).startswith(label) or f'[{col}]' not in title or f'({money})' not in title:
+            sys.exit(f'Weekly item {item} is now called {title!r}, not {label} [{col}]')
+        if len(j['XEkseni']) != len(j['YEkseni']):
+            sys.exit(f'{title}: {len(j["XEkseni"])} dates and {len(j["YEkseni"])} values')
+        time.sleep(0.25)
+        return {dt.datetime.strptime(x, '%d.%m.%Y').date().isoformat(): v for x, v in zip(j['XEkseni'], j['YEkseni'])}
+
+    rows = {}
+    for name, (item, label, col) in WEEKLY_ITEMS.items():
+        for g, c in groups.items():
+            for day, v in one(item, label, col, c).items():
+                rows.setdefault((day, g), {})[name] = v
+    tl, usd = one('1.0.1', 'Toplam Krediler', 'Toplam', groups['sector']), one('1.0.1', 'Toplam Krediler', 'Toplam', groups['sector'], 'USD')
+    days = sorted({d for d, _ in rows})
+    total = lambda g, d: rows[(d, g)]['loans_tl'] + rows[(d, g)]['loans_fx']
+    for a, b in zip(days, days[1:]):
+        if (dt.date.fromisoformat(b) - dt.date.fromisoformat(a)).days > 16:
+            sys.exit(f'Weeks are missing between {a} and {b}')
+    for d in (days[0], days[-1]):
+        share = sum(total(g, d) for g in ('state', 'private', 'foreign')) / total('sector', d)
+        if abs(share - 1) > 0.005:
+            sys.exit(f'Weekly owners add up to {share:.3%} of the sector on {d}')
+    # The last week of the latest monthly month must look like the monthly figure, group by group.
+    near = max(d for d in days if d[:7] == last)
+    for g in groups:
+        m = monthly[(last, g)]
+        k = total(g, near) / (m['loans_tl'] + m['loans_fx'])
+        print(f'  weekly {near} against monthly {last}, {g}: loans {k:.3f}')
+        if not 0.93 < k < 1.07:
+            sys.exit(f'Weekly and monthly loans differ for {g}: are the group codes right?')
+    with open(OUT / 'weekly.csv', 'w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['date', 'group', *WEEKLY_ITEMS, 'usdtry'])
+        for d in days:
+            for g in groups:
+                r = rows[(d, g)]
+                w.writerow([d, g] + ['' if r.get(n) is None else f'{r[n]:.0f}' for n in WEEKLY_ITEMS] + [f'{tl[d] / usd[d]:.5f}' if g == 'sector' else ''])
+    print('Saved', len(days), 'weeks from', days[0], 'to', days[-1])
 
 
 def prices():
@@ -158,11 +232,12 @@ def main():
                 r = rows.get((m, g))
                 if r:
                     w.writerow([m, g] + ['' if n not in r else f'{r[n]:.3f}' if n in RATIOS else f'{r[n]:.0f}' for n in ITEMS])
+    weekly(rows, last)
     cpi = prices()
     with open(OUT / 'macro.csv', 'w', newline='') as f:
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['month', 'usdtry', 'cpi'])
-        for m in months:
+        for m in months + sorted(k for k in cpi if k > last):  # prices usually run ahead of the bank data
             w.writerow([m, f"{rows[(m, 'sector')]['assets'] / usd[m]:.5f}" if usd.get(m) else '', f'{cpi[m]:.4f}' if m in cpi else ''])
     print('Saved', len(months), 'months to', last)
 

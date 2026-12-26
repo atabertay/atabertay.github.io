@@ -6,7 +6,7 @@
 .rk-field select{width:100%}
 #rk-income{font:inherit;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;width:100%;max-width:320px;min-height:56px;padding:0 14px;border:1px solid var(--cds-text-secondary);border-radius:10px;background:#fff;color:inherit}
 .iv p.rk-help{grid-column:1/-1;margin:0}
-.iv p.rk-answer{font-size:clamp(20px,2.6vw,26px);line-height:1.35;margin:0 0 18px;max-width:44ch;text-wrap:balance}
+.iv p.rk-answer{font-size:clamp(20px,2.6vw,26px);line-height:1.35;margin:0 0 18px}
 .rk-answer b{font-weight:600;color:var(--up)}
 .rk-bar{display:grid;grid-template-columns:repeat(100,1fr);gap:clamp(1px,.25vw,3px);height:44px;margin-top:26px;position:relative}
 .rk-bar i{background:#d5dbe3;border-radius:1px}
@@ -14,9 +14,9 @@
 .rk-bar i.me{background:var(--down)}
 .rk-bar em{position:absolute;top:-20px;width:0;height:0;border:8px solid transparent;border-top:12px solid var(--down);border-bottom:0;transform:translateX(-50%)}
 .rk-ends{display:flex;justify-content:space-between;font-size:14px;color:var(--color-fg-muted);margin-top:6px}
-.iv p.rk-second{margin:18px 0 0;max-width:70ch}
+.iv p.rk-second{margin:18px 0 0}
 .iv-card h2.rk-h2{margin:24px 0 6px}
-.rk-steps{padding-left:22px;margin:0;max-width:74ch}
+.rk-steps{padding-left:22px;margin:0}
 .rk-steps li{margin:0 0 6px}
 .iv p.rk-take{margin:0 0 6px}
 .rk-table{max-width:520px}

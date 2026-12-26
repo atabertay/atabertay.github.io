@@ -1,7 +1,7 @@
 /* Styles for the income page only */
 .iv{--color-fg:#1f2328;--color-fg-muted:#5b6470;--color-bg:#fff;--color-panel:#fff;--color-border-line:#e3e6ea;--cds-text-secondary:#5b6470;--cds-chart-grid:#e3e6ea;--cds-shadow-popover:0 4px 16px rgba(31,35,40,.14);--up:#2a68b8;--down:#e0803a;--same:#8a929c;margin:0 0 28px;color:var(--color-fg);font-family:inherit;font-size:16px;line-height:1.5}
 .iv h1.iv-title{font-family:inherit;font-weight:400;font-size:clamp(28px,4.4vw,42px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
-.iv p.iv-lead{font-size:18px;margin:0 0 22px;max-width:62ch}
+.iv p.iv-lead{font-size:18px;margin:0 0 22px}
 .iv-lead b{font-weight:600}
 .iv [hidden]{display:none!important}
 .iv-bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:14px}
@@ -30,11 +30,11 @@
 .iv-slide{flex:1;min-width:0;height:44px}
 .iv-slide input{display:block;width:100%;height:44px;margin:0;accent-color:var(--up)}
 .iv-now{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-.iv p.iv-note{font-size:14px;color:var(--color-fg-muted);margin:12px 0 0;max-width:78ch}
+.iv p.iv-note{font-size:14px;color:var(--color-fg-muted);margin:12px 0 0}
 .iv button:focus-visible,.iv input:focus-visible,.iv select:focus-visible,.iv summary:focus-visible{outline:2px solid var(--up);outline-offset:2px}
 .iv details{border-top:1px solid var(--color-border-line);padding:4px 0}
 .iv-mid{margin-top:20px}
-.iv p.iv-midlead{font-size:16px;margin:8px 0 4px;max-width:78ch}
+.iv p.iv-midlead{font-size:16px;margin:8px 0 4px}
 .iv-line{position:relative;min-height:250px}
 .iv-line svg{display:block;width:100%;overflow:visible}
 .iv-line text{fill:var(--color-fg);font-family:inherit;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -44,7 +44,7 @@
 .iv summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .iv summary::before{content:"+";width:1.2em;color:var(--color-fg-muted)}
 .iv details[open] summary::before{content:"–"}
-.iv details li{margin:0 0 8px;max-width:78ch;font-size:15px}
+.iv details li{margin:0 0 8px;font-size:15px}
 .iv details ul{padding-left:20px;margin:4px 0 14px}
 .iv h3.iv-h3{font-size:15px;font-weight:600;margin:10px 0 6px}
 .iv-scroll{overflow-x:auto;margin-bottom:14px}

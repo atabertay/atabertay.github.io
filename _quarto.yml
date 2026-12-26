@@ -40,6 +40,7 @@ format:
   html:
     theme: [cosmo, styles.scss]
     toc: false
+    page-layout: full
     anchor-sections: false
     link-external-icon: false
     include-after-body: _templates/site.html
