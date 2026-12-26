@@ -6,9 +6,6 @@ name: Update bank data
 
 on:
   workflow_dispatch:
-  push:
-    branches: [bank-rates]
-    paths: ['scripts/update_rates.py']
   schedule:
     - cron: "17 13 * * 1-5"
 

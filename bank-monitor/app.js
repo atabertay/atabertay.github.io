@@ -1,4 +1,5 @@
-// Turkish Banking Monitor: BDDK's monthly and weekly data by bank group. Data: bank-monitor/data (scripts/update_banks.py).
+// Turkish Banking Monitor: BDDK's monthly and weekly data by bank group, and TCMB's weekly interest rates for the sector.
+// Data: bank-monitor/data (scripts/update_banks.py and scripts/update_rates.py).
 (() => {
 const $ = (id) => document.getElementById(id);
 const TITLES = {en: 'Turkish Banking Monitor', tr: 'Türkiye Bankacılık Monitörü'};
@@ -53,7 +54,7 @@ const SERIES = {
 const DIMS = {credit: ['Lending', 'Krediler'], quality: ['Asset quality', 'Aktif kalitesi'], funding: ['Funding and liquidity', 'Fonlama ve likidite'], capital: ['Capital', 'Sermaye'], profit: ['Profit', 'Kârlılık'], market: ['Exchange rate', 'Döviz kuru']};
 const FROM = '2006-01';  // the comparison starts after the clean-up of the 2001 crisis
 
-let months, weeks, extra = [], X = {}, S = {}, P = {}, Y = {}, W = {}, group = GROUP[query.get('banks')] ? query.get('banks') : 'sector', range = 10, tab;
+let months, weeks, fridays, R = {}, extra = [], X = {}, S = {}, P = {}, Y = {}, W = {}, group = GROUP[query.get('banks')] ? query.get('banks') : 'sector', range = 10, tab;
 
 const derive = (g) => {
   const x = X[g], n = months.length, out = {}, back = (a, i, k) => i >= k ? a[i - k] : null;
@@ -88,6 +89,8 @@ const derive = (g) => {
   out.shOther = make((i) => ok(out.shSme[i]) ? 100 - out.shConsumer[i] - out.shCards[i] - out.shSme[i] : null);
   return out;
 };
+// Yearly inflation in the month of a given day, or the latest one known.
+const inflationOn = (d) => { let k = X.prices.findIndex((r) => r[0] === d.slice(0, 7)); if (k < 0) k = d < X.prices[0][0] ? 0 : X.prices.length - 1; return k < 12 ? null : X.prices[k][1] / X.prices[k - 12][1] - 1; };
 // ---- Weekly series ----
 const FRESH = ['real', 'ld', 'npl', 'dnpl', 'fxdep', 'usd'];  // indicators that the weekly bulletin also gives
 const SPLIT = '2015-07-16';  // the week a large bank moved from domestic private to foreign
@@ -100,9 +103,7 @@ const deriveWeek = (g) => {
   const steady = (i, j) => (x.loans_tl[i] + x.loans_fx[i] * usd[j] / usd[i]) / L[j];
   out.wAll = make((i) => past(i, 13, (j) => (steady(i, j) ** 4 - 1) * 100));
   out.wConsumer = quarter(x.consumer); out.wCards = quarter(x.cards); out.wBusiness = quarter(x.business_tl);
-  // Yearly inflation of the week's month, or the latest one known.
-  const inflation = (d) => { let k = Math.min(X.prices.length - 1, X.prices.findIndex((r) => r[0] === d.slice(0, 7))); if (k < 0) k = X.prices.length - 1; return k < 12 ? null : X.prices[k][1] / X.prices[k - 12][1] - 1; };
-  out.real = make((i, d) => past(i, 52, (j) => (steady(i, j) / (1 + inflation(d)) - 1) * 100));
+  out.real = make((i, d) => past(i, 52, (j) => (steady(i, j) / (1 + inflationOn(d)) - 1) * 100));
   out.ld = make((i) => L[i] / D[i] * 100); out.fxdep = make((i) => x.deposits_fx[i] / D[i] * 100);
   const bad = (a, b) => make((i) => a[i] + b[i] > 0 && a[i] > 0 ? a[i] / (a[i] + b[i]) * 100 : null);
   out.npl = bad(x.npl, L); out.nplConsumer = bad(x.npl_consumer, x.consumer); out.nplCards = bad(x.npl_cards, x.cards); out.nplSme = bad(x.npl_sme, x.sme);
@@ -140,8 +141,8 @@ const name = (k) => t(SERIES[k].en, SERIES[k].tr), who = (g) => t(GROUP[g].en, G
 // ---- Line chart with a reading aid ----
 const lines = (box, list, o = {}) => {
   // The horizontal axis: months unless the chart brings its own dates.
-  const axis = o.axis || months, when = o.axis === weeks ? atDay : at, label = o.axis === weeks ? dayName : monthName, final = axis.length - 1;
-  const W = box.clientWidth, H = W < 560 ? 270 : 310, m = {l: 46, r: 10, t: 12, b: 26}, start = range ? when(axis[final]) - range : o.axis === weeks ? when(axis[0]) : at(o.from || '2005-01');
+  const axis = o.axis || months, daily = axis[0].length > 7, when = daily ? atDay : at, label = daily ? (d) => dayName(d) : monthName, final = axis.length - 1;
+  const W = box.clientWidth, H = W < 560 ? 270 : 310, m = {l: 46, r: 10, t: 12, b: 26}, start = range ? when(axis[final]) - range : daily && !o.from ? when(axis[0]) : at(o.from || '2005-01');
   const keep = axis.map((k, i) => i).filter((i) => when(axis[i]) >= start), values = list.flatMap((s) => keep.map((i) => s.data[i]).filter(ok));
   if (o.zero) values.push(0);
   const x = d3.scaleLinear([Math.max(start, d3.min(keep, (i) => when(axis[i]))), when(axis[final])], [m.l, W - m.r]), y = o.domain ? d3.scaleLinear(o.domain, [H - m.b, m.t]) : d3.scaleLinear(d3.extent(values), [H - m.b, m.t]).nice(5);
@@ -183,7 +184,18 @@ const C3 = ['#1f5fb0', '#d0701a', '#3a9a78', '#8a4fa3'], p1 = (v) => pc(v), p0 =
 const weekOwner = (k) => [...OWNERS, ...(group === 'participation' ? ['participation'] : [])].map((g) => ({name: who(g), color: GROUP[g].color, data: W[g][k], strong: g === group}));
 const weekOwn = (keys, colors) => keys.map((k, i) => ({name: name(k), color: colors[i], data: W[group][k]}));
 const trillion = (v) => t(`TL ${num(v, 2)} trillion`, `${num(v, 2)} trilyon TL`);
+const RATE = {
+  personal: ['Personal loans', 'İhtiyaç kredisi', '#d0701a'], housing: ['Housing loans', 'Konut kredisi', '#3a9a78'], vehicle: ['Vehicle loans', 'Taşıt kredisi', '#8a4fa3'], commercial: ['Commercial loans', 'Ticari krediler', '#1f5fb0'],
+  deposit: ['Lira deposits', 'TL mevduat', '#1f2328'], funding: ['Central bank’s average funding cost', 'TCMB ortalama fonlama maliyeti', '#b03a5b'], policy: ['Policy rate', 'Politika faizi', '#8a939d'],
+};
+const rate = (k, data = R[k]) => ({name: t(RATE[k][0], RATE[k][1]), color: RATE[k][2], data, strong: k === 'deposit'});
+const points = (v) => t(`${signed(v)} points`, `${signed(v)} puan`);
 const VIEWS = {
+  rates: () => [
+    card(t('What do new lira loans cost?', 'Yeni TL krediler ne kadara mal oluyor?'), t('Average yearly rates on loans that banks granted in that week, without fees and taxes. Commercial and vehicle loan rates jump from week to week, so look at the trend rather than a single week.', 'Bankaların o hafta verdiği kredilerin ortalama yıllık faizi, masraf ve vergiler hariç. Ticari kredi ve taşıt kredisi faizleri haftadan haftaya oynar, bu yüzden tek bir haftaya değil eğilime bakın.'), ['personal', 'housing', 'vehicle', 'commercial'].map((k) => rate(k)), {fmt: p1, zero: 1, axis: fridays}),
+    card(t('Gap between loan and deposit rates, percentage points', 'Kredi ve mevduat faizi farkı, yüzde puan'), t('Below zero, new loans cost less than new deposits pay. That was true for commercial loans from December 2022 to July 2023, when central bank rules made banks that charged firms high rates hold extra lira securities.', 'Sıfırın altında, yeni krediler yeni mevduatın getirisinden ucuzdur. Aralık 2022 ile Temmuz 2023 arasında ticari kredilerde durum buydu. O dönemde Merkez Bankası, firmalara yüksek faizle kredi veren bankaları ek menkul kıymet tutmaya zorluyordu.'), ['personal', 'housing', 'commercial'].map((k) => rate(k, R[k].map((v, i) => v - R.deposit[i]))), {zero: 1, plain: 1, fmt: points, axis: fridays}),
+    card(t('Do deposit rates follow the central bank?', 'Mevduat faizleri Merkez Bankası’nı izliyor mu?'), t('The funding cost is what banks actually pay the central bank on average, and it can differ from the policy rate. For the policy rate I have only month-end values, so its changes can appear up to a month early. Funding cost data start in 2011.', 'Fonlama maliyeti, bankaların Merkez Bankası’na ortalamada fiilen ödediği faizdir ve politika faizinden farklı olabilir. Politika faizinde yalnızca ay sonu değerleri var, bu yüzden değişiklikler bir aya kadar erken görünebilir. Fonlama maliyeti verileri 2011’de başlıyor.'), ['policy', 'funding', 'deposit'].map((k) => rate(k)), {zero: 1, fmt: p1, axis: fridays, from: '2011-01'}),
+    card(t('Do rates beat inflation? Rate minus inflation, percentage points', 'Faizler enflasyonu geçiyor mu? Faiz eksi enflasyon, yüzde puan'), t('Inflation is the change in consumer prices over the past 12 months, not the expected one. Savers who renew short deposits also earn interest on interest, which this chart leaves out, and they pay withholding tax.', 'Enflasyon, beklenen değil son 12 aydaki tüketici fiyat artışıdır. Kısa vadeli mevduatını yenileyenler faizin faizini de kazanır (grafik bunu içermez) ve stopaj öder.'), ['commercial', 'deposit'].map((k) => rate(k, R[k].map((v, i) => ok(R.inflation[i]) ? v - R.inflation[i] : null))), {zero: 1, plain: 1, fmt: points, axis: fridays, from: '2004-01'})],
   pulse: () => [
     card(t('Loan growth by owner, 13 weeks, yearly rate', 'Sahipliğe göre kredi büyümesi, 13 haftalık, yıllık oran'), t('Without the exchange-rate effect. This includes inflation, so compare it with yearly inflation, not with zero.', 'Kur etkisinden arındırılmış. Enflasyonu içerir, bu yüzden sıfırla değil yıllık enflasyonla karşılaştırın.'), weekOwner('wAll'), {zero: 1, fmt: p1, axis: weeks}),
     card(t(`Which loans are growing? 13 weeks, yearly rate: ${who(group)}`, `Hangi krediler büyüyor? 13 haftalık, yıllık oran: ${who(group)}`), t('Business loans include loans to SMEs. Sudden steps can come from banks reclassifying loans.', 'Ticari krediler KOBİ kredilerini de içerir. Ani sıçramalar, bankaların kredileri yeniden sınıflandırmasından kaynaklanabilir.'), weekOwn(['wConsumer', 'wCards', 'wBusiness'], C3), {zero: 1, fmt: p1, axis: weeks}),
@@ -272,6 +284,11 @@ const lead = () => {
     return t(`Week of ${dayName(weeks[e])}: loans are growing at a yearly rate of ${c('wAll')} without exchange-rate effects, against ${pc(w.wAll[e - 13], 0)} 13 weeks earlier. The bad-loan ratio is ${b(pc(w.npl[e], 2))}, ${signed(w.npl[e] - w.npl[e - 13], 2)} points in 13 weeks.`,
       `${dayName(weeks[e])} haftası: Krediler kur etkisinden arındırılmış olarak yıllık ${c('wAll')} hızla büyüyor. 13 hafta önce bu hız ${pc(w.wAll[e - 13], 0)} idi. Takipteki alacak oranı ${b(pc(w.npl[e], 2))}, 13 haftada ${signed(w.npl[e] - w.npl[e - 13], 2)} puan değişti.`);
   }
+  if (tab === 'rates') {
+    const e = fridays.length - 1, d = R.deposit[e], c = R.commercial[e], real = d - R.inflation[e], month = monthName(fridays[e] < X.prices.at(-1)[0] + '-32' ? fridays[e].slice(0, 7) : X.prices.at(-1)[0]);
+    return t(`Week of ${dayName(fridays[e])}: banks lent to firms at ${b(pc(c))} and paid ${b(pc(d))} on new lira deposits, a gap of ${num(c - d)} points. The central bank’s funding cost them ${b(pc(R.funding[e]))}. The deposit rate was ${num(Math.abs(real))} points ${real < 0 ? 'below' : 'above'} yearly inflation (${pc(R.inflation[e])} in ${month}). The central bank publishes these rates only for the whole sector.`,
+      `${dayName(fridays[e])} haftası: Bankalar firmalara ${b(pc(c))} faizle kredi verdi, yeni TL mevduata ${b(pc(d))} ödedi. Aradaki fark ${num(c - d)} puan. Merkez Bankası fonlamasının maliyeti ${b(pc(R.funding[e]))}. Mevduat faizi yıllık enflasyonun (${month}: ${pc(R.inflation[e])}) ${num(Math.abs(real))} puan ${real < 0 ? 'altında' : 'üstünde'}. Merkez Bankası bu faizleri yalnızca sektörün tamamı için yayımlıyor.`);
+  }
   if (tab === 'credit') return t(`${when}: loans grew by ${b(pc(s.nominal[i], 0))} in a year. Without exchange-rate effects and inflation, they ${s.real[i] < 0 ? 'shrank' : 'grew'} by ${b(pc(Math.abs(s.real[i])))}.`, `${when}: Krediler bir yılda ${b(pc(s.nominal[i], 0))} büyüdü. Kur ve enflasyon etkisi çıkarılınca ${b(pc(Math.abs(s.real[i])))} ${s.real[i] < 0 ? 'küçüldü' : 'büyüdü'}.`);
   if (tab === 'quality') return t(`${when}: ${b(pc(s.npl[i]))} of loans are bad, against ${pc(s.npl[i - 12])} a year earlier. Banks have set aside provisions for ${b(pc(s.cover[i], 0))} of them.`, `${when}: Kredilerin ${b(pc(s.npl[i]))} kadarı takipte. Bir yıl önce bu oran ${pc(s.npl[i - 12])} idi. Bankalar bunların ${b(pc(s.cover[i], 0))} kadarı için karşılık ayırdı.`);
   if (tab === 'funding') return t(`${when}: loans equal ${b(pc(s.ld[i], 0))} of deposits, and ${b(pc(s.fxdep[i], 0))} of deposits are in foreign currency or precious metals.`, `${when}: Krediler mevduatın ${b(pc(s.ld[i], 0))} kadarı. Mevduatın ${b(pc(s.fxdep[i], 0))} kadarı yabancı para veya kıymetli maden.`);
@@ -283,13 +300,13 @@ const lead = () => {
   return t(`${G}, ${when}: real lending ${s.real[i] < 0 ? 'shrank' : 'grew'} by ${b(pc(Math.abs(s.real[i])))} in a year, and the bad-loan ratio ${up('npl') > 0 ? 'rose' : 'fell'} from ${pc(s.npl[i - 12])} to ${b(pc(s.npl[i]))}.${extra.length ? ` By ${dayName(weeks[end()], false)} it was ${b(pc(W[group].npl[end()]))}.` : ''}`, `${G}, ${when}: Krediler bir yılda reel olarak ${b(pc(Math.abs(s.real[i])))} ${s.real[i] < 0 ? 'küçüldü' : 'büyüdü'}. Takipteki alacak oranı ${pc(s.npl[i - 12])} düzeyinden ${b(pc(s.npl[i]))} düzeyine ${up('npl') > 0 ? 'çıktı' : 'indi'}.${extra.length ? ` ${dayName(weeks[end()], false)} haftasında ${b(pc(W[group].npl[end()]))} oldu.` : ''}`);
 };
 const render = () => {
-  tab = ['overview', 'pulse', 'credit', 'quality', 'funding', 'capital', 'stress'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  tab = ['overview', 'pulse', 'credit', 'rates', 'quality', 'funding', 'capital', 'stress'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
   document.querySelectorAll('[data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const tabs = $('bm-tabs'), on = tabs.querySelector('[aria-current]'); tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   $('bm-tabs').setAttribute('aria-label', t('Sections', 'Bölümler')); $('bm-range').setAttribute('aria-label', t('Period', 'Dönem'));
   document.querySelectorAll('[data-range]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.range === range)));
-  document.querySelectorAll('#bm-group option').forEach((o) => { o.textContent = o.dataset[lang]; }); $('bm-group').value = group;
-  $('bm-stamp').textContent = t(`Weekly data up to ${dayName(weeks[end()])}, monthly data up to ${monthName(months[last()])}. Source: BDDK.`, `Haftalık veriler: ${dayName(weeks[end()])}. Aylık veriler: ${monthName(months[last()])}. Kaynak: BDDK.`);
+  document.querySelectorAll('#bm-group option').forEach((o) => { o.textContent = o.dataset[lang]; }); $('bm-group').value = tab === 'rates' ? 'sector' : group; $('bm-group').disabled = tab === 'rates';
+  $('bm-stamp').textContent = t(`Weekly data up to ${dayName(weeks[end()])}, monthly data up to ${monthName(months[last()])}, interest rates up to ${dayName(fridays.at(-1))}. Sources: BDDK and TCMB.`, `Haftalık veriler: ${dayName(weeks[end()])}. Aylık veriler: ${monthName(months[last()])}. Faizler: ${dayName(fridays.at(-1))}. Kaynaklar: BDDK ve TCMB.`);
   $('bm-lead').innerHTML = lead();
   const host = $('bm-view');
   if (tab === 'overview') overview(host); else if (tab === 'stress') stress(host); else draw(host, VIEWS[tab]());
@@ -307,12 +324,15 @@ const language = () => {
 document.querySelector('.navbar a[href$="tools.html"]')?.classList.add('active');
 document.getElementById('title-block-header')?.before(document.querySelector('.iv-back'));
 const read = async (f) => { const r = await fetch(`bank-monitor/data/${f}.csv`, {cache: 'no-cache'}); if (!r.ok) throw new Error(f); return d3.csvParse(await r.text()); };
-Promise.all([read('monthly'), read('macro'), read('weekly')]).then(([rows, macro, byWeek]) => {
+Promise.all([read('monthly'), read('macro'), read('weekly'), read('rates')]).then(([rows, macro, byWeek, byFriday]) => {
   months = [...new Set(rows.map((r) => r.month))];
   const v = (s) => s === '' || s === undefined ? null : +s, cols = rows.columns.slice(2), where = new Map(months.map((m, i) => [m, i]));
   const macroOf = new Map(macro.map((r) => [r.month, r]));
   X.macro = {usdtry: months.map((m) => v(macroOf.get(m).usdtry)), cpi: months.map((m) => v(macroOf.get(m).cpi))};
   X.prices = macro.filter((r) => r.cpi).map((r) => [r.month, +r.cpi]);
+  fridays = byFriday.map((r) => r.date);
+  for (const c of byFriday.columns.slice(1)) R[c] = byFriday.map((r) => v(r[c]));
+  R.inflation = fridays.map((d) => { const p = inflationOn(d); return ok(p) ? p * 100 : null; });
   weeks = [...new Set(byWeek.map((r) => r.date))];
   const weekAt = new Map(weeks.map((d, i) => [d, i])), weekCols = byWeek.columns.slice(2);
   for (const g of Object.keys(GROUP)) Y[g] = Object.fromEntries(weekCols.map((c) => [c, weeks.map(() => null)]));
@@ -322,7 +342,7 @@ Promise.all([read('monthly'), read('macro'), read('weekly')]).then(([rows, macro
   for (const r of rows) if (X[r.group]) for (const c of cols) X[r.group][c][where.get(r.month)] = v(r[c]);
   for (const g of Object.keys(GROUP)) { S[g] = derive(g); W[g] = deriveWeek(g); }
   for (const g of Object.keys(GROUP)) P[g] = score(g);
-  window.bankMonitor = {months, weeks, S, P, W};
+  window.bankMonitor = {months, weeks, fridays, S, P, W, R};
   $('bm-group').addEventListener('change', (e) => { group = e.target.value; address(); render(); });
   document.querySelectorAll('[data-range]').forEach((b) => b.addEventListener('click', () => { range = +b.dataset.range; render(); }));
   document.querySelectorAll('[data-lang-set]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.langSet; try { localStorage.setItem('incomes-lang', lang); } catch {} address(); language(); }));

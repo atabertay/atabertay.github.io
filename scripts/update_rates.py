@@ -16,14 +16,10 @@ WEEKLY = {
     'vehicle': ('TP.KTF11', 'bie_kt100h', 'Taşıt Kredisi (TL'),
     'housing': ('TP.KTF12', 'bie_kt100h', 'Konut Kredisi (TL'),
     'commercial': ('TP.KTF17', 'bie_kt100h', 'Ticari Krediler (TL'),
-    'commercial_usd': ('TP.KTF17.USD', 'bie_kt100h', 'Ticari Krediler (ABD doları'),
     'deposit': ('TP.TRY.MT06', 'bie_mt100h', 'Toplam (TL Mevduat'),
-    'deposit_1m': ('TP.TRY.MT01', 'bie_mt100h', '1 Aya Kadar Vadeli (TL Mevduat'),
-    'deposit_3m': ('TP.TRY.MT02', 'bie_mt100h', '3 Aya Kadar Vadeli (TL Mevduat'),
-    'deposit_usd': ('TP.USD.MT06', 'bie_mt100h', 'Toplam (ABD doları Mevduat'),
 }
 FUNDING = ('TP.APIFON4', 'bie_apifon', 'TCMB Ağırlıklı Ortalama Fonlama Maliyeti')  # business days, from 2011
-POLICY = ('TP.BISPOLFAIZ.TUR', 'bie_bispolfaiz', 'Türkiye (TUR) Merkez Bankası Politika Faiz Oranı')  # months
+POLICY = ('TP.BISPOLFAIZ.TUR', 'bie_bispolfaiz', 'Türkiye (TUR) Merkez Bankası Politika Faiz Oranı')  # months, value at the end of each
 
 
 class Stay(urllib.request.HTTPRedirectHandler):
