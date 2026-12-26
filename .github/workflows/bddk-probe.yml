@@ -1,0 +1,17 @@
+name: BDDK access test
+on:
+  push:
+    branches: [bank-monitor]
+    paths: ['.github/workflows/bddk-probe.yml', 'scripts/probe_bddk.py']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probe_bddk.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: probe, path: probe}
