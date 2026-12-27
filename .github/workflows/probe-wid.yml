@@ -1,0 +1,16 @@
+name: WID test
+on:
+  push:
+    branches: [income-twins]
+    paths: ['scripts/probe_wid.py']
+permissions: {contents: write}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probe_wid.py
+      - run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add probe_*.csv && git commit -m "WID test data" && git push
