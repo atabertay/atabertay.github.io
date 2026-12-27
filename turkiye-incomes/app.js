@@ -4,7 +4,7 @@
 const dash = (() => {
   const base = document.currentScript ? new URL('.', document.currentScript.src).href : 'turkiye-incomes/';
   let updated = '';
-  const files = {tuik: 'tuik_households', person: 'tuik_people', wid: 'wid_percentiles', deflators: 'deflators'};
+  const files = {tuik: 'tuik_households', person: 'tuik_people', wid: 'wid_percentiles', deflators: 'deflators', match: 'country_match'};
   const state = {source: 'tuik', view: 'share', year: 'latest', base: 'prev', fit: true};
   const rows = {}, calcs = {}, cache = {}, draws = {}, after = [], made = new WeakMap();
   const data = (id) => {
@@ -342,6 +342,42 @@ dash.draw('chart', {
     m.hit.selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.group) - (step - bw) / 2).attr('width', step).attr('y', 0).attr('height', H).style('fill', 'transparent').on('pointermove pointerdown', show);
     m.drawn = true;
   },
+});
+
+// ---- Which country's average is closest to each group's income? (scripts/update_country_match.py) ----
+const place = {};
+const country = (code) => {
+  if (code === 'HK') return 'Hong Kong';
+  place[lang] ||= new Intl.DisplayNames([lang], {type: 'region'});
+  return place[lang].of(code === 'KS' ? 'XK' : code).replace(/ \(.*\)$/, '');
+};
+const ppp = (v) => '$' + num(v);
+const groupName = (g) => g === 20 ? (TR() ? 'En yüksek %5' : 'Top 5%') : g === 1 ? (TR() ? 'En düşük %5' : 'Bottom 5%') : TR() ? `%${g * 5 - 5}–${g * 5}` : `${g * 5 - 5}–${g * 5}%`;
+const matched = (year, g) => { const r = dash.data('match').data.find((d) => +d.year === year && +d.vigintile === g); return {...r, income: +r.income, average: +r.country_income, poorer: +r.poorer_countries, all: +r.countries}; };
+const groups20 = d3.range(20, 0, -1);
+const spot = (v) => (Math.log10(v / 200) / Math.log10(500000 / 200)) * 100;
+dash.draw('match', (el) => {
+  const cell = (r) => {
+    const name = r.place === 'match' ? country(r.country) : r.place === 'above' ? (TR() ? 'Her ülkenin üstünde' : 'Above every country') : (TR() ? 'Her ülkenin altında' : 'Below every country');
+    const more = r.place === 'match' ? (TR() ? `geçtiği ülke: ${r.poorer}/${r.all}` : `higher than ${r.poorer} of ${r.all} countries`)
+      : `${r.place === 'above' ? (TR() ? 'en yüksek' : 'highest') : (TR() ? 'en düşük' : 'lowest')}: ${country(r.country)}, ${ppp(r.average)}`;
+    return `<td class="iv-m${r.place === 'match' ? '' : ' iv-off'}"><b>${name}</b><span>${ppp(r.income)}</span><small>${more}</small></td>`;
+  };
+  const ticks = [1000, 10000, 100000];
+  el.innerHTML = `<table class="iv-match"><thead><tr><th scope="col">${TR() ? 'Gelir grubu' : 'Income group'}</th><th scope="col">2005</th><th class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<i style="left:${spot(v)}%">${ppp(v)}</i>`).join('')}</div></th><th scope="col">2025</th></tr></thead><tbody>${groups20.map((g) => {
+    const a = matched(2005, g), b = matched(2025, g), x = spot(a.income), y = spot(b.income);
+    return `<tr><th scope="row">${groupName(g)}</th>${cell(a)}<td class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<u style="left:${spot(v)}%"></u>`).join('')}<s style="left:${Math.min(x, y)}%;width:${Math.abs(y - x)}%"></s><em class="iv-then" style="left:${x}%"></em><em style="left:${y}%"></em></div></td>${cell(b)}</tr>`;
+  }).join('')}</tbody></table>`;
+});
+dash.draw('matchLead', (el) => {
+  const g = 11, a = matched(2005, g), b = matched(2025, g);
+  el.innerHTML = TR() ? `2005’te ortanın hemen üstündeki grubun (%50–55) ortalama geliri <b>${country(a.country)}</b> ortalamasına en yakındı ve ${a.all} ülkenin ${a.poorer} tanesinin ortalamasını geçiyordu. 2025’te en yakın ülke <b>${country(b.country)}</b>, geçilen ülke sayısı ise ${b.poorer}.`
+    : `In 2005, the average income of the group just above the middle (50–55%) was closest to the average in <b>${country(a.country)}</b>, and it was higher than the average in ${a.poorer} of ${a.all} countries. In 2025 the closest country is <b>${country(b.country)}</b>, and the count is ${b.poorer}.`;
+});
+dash.draw('matchCount', (el) => { el.textContent = matched(2025, 1).all; });
+dash.draw('matchNear', (el) => {
+  const list = (r) => r.also_close ? r.also_close.split(' ').map(country).join(', ') : '–';
+  el.innerHTML = groups20.map((g) => `<tr><td>${groupName(g)}</td><td>${list(matched(2005, g))}</td><td>${list(matched(2025, g))}</td></tr>`).join('');
 });
 
 let timer = null;
