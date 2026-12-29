@@ -4,7 +4,7 @@
 const dash = (() => {
   const base = document.currentScript ? new URL('.', document.currentScript.src).href : 'turkiye-incomes/';
   let updated = '';
-  const files = {tuik: 'tuik_households', person: 'tuik_people', wid: 'wid_percentiles', deflators: 'deflators'};
+  const files = {tuik: 'tuik_households', person: 'tuik_people', wid: 'wid_percentiles', deflators: 'deflators', match: 'country_match'};
   const state = {source: 'tuik', view: 'share', year: 'latest', base: 'prev', fit: true};
   const rows = {}, calcs = {}, cache = {}, draws = {}, after = [], made = new WeakMap();
   const data = (id) => {
@@ -344,6 +344,59 @@ dash.draw('chart', {
   },
 });
 
+// ---- Which country's average is closest to each group's income? (scripts/update_country_match.py) ----
+const place = {};
+const country = (code) => {
+  if (code === 'HK') return 'Hong Kong';
+  place[lang] ||= new Intl.DisplayNames([lang], {type: 'region'});
+  return place[lang].of(code === 'KS' ? 'XK' : code).replace(/ \(.*\)$/, '');
+};
+const ppp = (v) => '$' + num(v);
+const groupName = (g) => g === 20 ? (TR() ? 'En yüksek %5' : 'Top 5%') : g === 1 ? (TR() ? 'En düşük %5' : 'Bottom 5%') : TR() ? `%${g * 5 - 5}–${g * 5}` : `${g * 5 - 5}–${g * 5}%`;
+let basis = 'adult'; // or 'person'
+const matched = (year, g) => { const r = dash.data('match').data.find((d) => d.basis === basis && +d.year === year && +d.vigintile === g); return {...r, income: +r.income, average: +r.country_income, poorer: +r.poorer_countries, all: +r.countries}; };
+const groups20 = d3.range(20, 0, -1);
+const spot = (v) => (Math.log10(v / 120) / Math.log10(500000 / 120)) * 100;
+dash.draw('match', (el) => {
+  const cell = (r) => {
+    const name = r.place === 'match' ? country(r.country) : r.place === 'above' ? (TR() ? `Karşılaştırılan ${r.all} ülkenin üstünde` : `Above all ${r.all} countries compared`) : (TR() ? `Karşılaştırılan ${r.all} ülkenin altında` : `Below all ${r.all} countries compared`);
+    const gap = Math.round(100 * (r.average / r.income - 1)), far = r.place === 'match' && Math.abs(r.average / r.income - 1) > 0.05; // a loose match: say how far off it is
+    const own = `${TR() ? 'Türkiye’deki grup' : 'Group in Türkiye'}: ${ppp(r.income)}`;
+    const more = r.place === 'match' ? (TR() ? `geçtiği ülke: ${r.poorer}/${r.all}` : `above ${r.poorer} of ${r.all} countries`)
+      : `${r.place === 'above' ? (TR() ? 'en yüksek' : 'highest') : (TR() ? 'en düşük' : 'lowest')}: ${country(r.country)}, ${ppp(r.average)}`;
+    return `<td class="iv-m${r.place === 'match' ? '' : ' iv-off'}"><b>${name}</b>${r.place === 'match' ? `<span>${ppp(r.average)}</span>` : ''}<small>${own}</small>${far ? `<small class="iv-loose">${TR() ? `ülke ortalaması grubun gelirinden %${Math.abs(gap)} ${gap < 0 ? 'düşük' : 'yüksek'}` : `country average ${Math.abs(gap)}% ${gap < 0 ? 'below' : 'above'} the group’s income`}</small>` : ''}<small>${more}</small></td>`;
+  };
+  const ticks = [1000, 10000, 100000], closest = `<small>${TR() ? 'En yakın ülke ve ortalaması' : 'Closest country and its average'}</small>`;
+  el.innerHTML = `<table class="iv-match"><thead><tr><th scope="col">${TR() ? 'Gelir grubu' : 'Income group'}</th><th scope="col">2005${closest}</th><th class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<i style="left:${spot(v)}%">${ppp(v)}</i>`).join('')}</div></th><th scope="col">2025${closest}</th></tr></thead><tbody>${groups20.map((g) => {
+    const a = matched(2005, g), b = matched(2025, g), x = spot(a.income), y = spot(b.income);
+    return `<tr><th scope="row">${groupName(g)}</th>${cell(a)}<td class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<u style="left:${spot(v)}%"></u>`).join('')}<s style="left:${Math.min(x, y)}%;width:${Math.abs(y - x)}%"></s><em class="iv-then" style="left:${x}%"></em><em style="left:${y}%"></em></div></td>${cell(b)}</tr>`;
+  }).join('')}</tbody></table>`;
+});
+dash.draw('matchLead', (el) => {
+  const g = 11, a = matched(2005, g), b = matched(2025, g);
+  el.innerHTML = TR() ? `2005’te ortanın hemen üstündeki grubun (%50–55) ortalama geliri <b>${country(a.country)}</b> ortalamasına en yakındı ve ${a.all} ülkenin ${a.poorer} tanesinin ortalamasını geçiyordu. 2025’te en yakın ülke <b>${country(b.country)}</b>, geçilen ülke sayısı ise ${b.poorer}.`
+    : `In 2005, the average income of the group just above the middle (50–55%) was closest to the average in <b>${country(a.country)}</b>, and it was higher than the average in ${a.poorer} of ${a.all} countries. In 2025 the closest country is <b>${country(b.country)}</b>, and the count is ${b.poorer}.`;
+});
+dash.draw('matchUnit', (el) => { el.textContent = TR() ? `${basis === 'adult' ? 'Yetişkin' : 'Kişi'} başına yıllık gelir, satın alma gücüne göre düzeltilmiş ABD doları (PPP), 2025 fiyatlarıyla` : `Yearly income per ${basis}, US dollars adjusted for purchasing power (PPP), 2025 prices`; });
+dash.draw('matchBasis', (el) => {
+  el.textContent = basis === 'adult'
+    ? (TR() ? 'Bu görünüm geliri 20 yaş ve üstündeki yetişkinlere böler. Çocuklar hesaba girmediği için genç nüfuslu ülkeler, kişi başına hesaba göre daha zengin görünür.' : 'This view divides income by adults aged 20 or over. It leaves out children, so countries with young populations look richer than they do per person.')
+    : (TR() ? 'Bu görünüm geliri çocuklar dahil herkese böler. WID grup bazında çocuk sayısı yayımlamadığı için her gruba Türkiye’nin ortalama yetişkin payını uyguladım. Yoksul hanelerde genelde daha çok çocuk olduğundan, en düşük grupların geliri muhtemelen burada gösterilenden de düşüktür.' : 'This view divides income by everyone, children included. WID does not publish the number of children by group, so I apply Türkiye’s average share of adults to every group. Poorer households usually have more children, so the lowest groups’ incomes are probably even lower than shown.');
+});
+// The same group's real growth with WID's own price index (this section) and with consumer prices (the rest of the page).
+dash.draw('matchPrices', (el) => {
+  const own = (y) => +dash.data('match').data.find((d) => d.basis === 'adult' && +d.year === y && +d.vigintile === 11).income;
+  const cpi = (y) => dash.data('real_wid').data.find((d) => d.year === y && d.group === 11).tl;
+  const a = num(own(2025) / own(2005), 1), b = num(cpi(2025) / cpi(2005), 1);
+  el.textContent = TR() ? `Bu bölüm her ülke için WID’in kendi fiyat endeksini, sayfanın geri kalanı ise tüketici fiyatlarını (TÜFE) kullanır. Bu yüzden reel artışlar farklıdır: %50–55 grubunun yetişkin başına reel geliri 2005’ten 2025’e burada ${a} katına, TÜFE ile ${b} katına çıkıyor.`
+    : `This section uses WID’s own price index for every country, while the rest of the page uses consumer prices. Real growth therefore differs: from 2005 to 2025, real income per adult in the 50–55% group multiplies by ${a} here and by ${b} with consumer prices.`;
+});
+dash.draw('matchCount', (el) => { el.textContent = matched(2025, 1).all; });
+dash.draw('matchNear', (el) => {
+  const list = (r) => r.also_close ? r.also_close.split(' ').map(country).join(', ') : '–';
+  el.innerHTML = groups20.map((g) => `<tr><td>${groupName(g)}</td><td>${list(matched(2005, g))}</td><td>${list(matched(2025, g))}</td></tr>`).join('');
+});
+
 let timer = null;
 const each = (q, f) => document.querySelectorAll('.iv ' + q).forEach(f);
 const playing = (on) => each('[data-play]', (s) => { s.hidden = (s.dataset.play === 'on') !== on; });
@@ -361,6 +414,7 @@ each('[data-source-set]', (b) => b.addEventListener('click', () => {
   stop();
   dash.setParams({source, base, year: Math.min(lastYear(source), Math.max(p.year, minYear(base, source)))});
 }));
+each('[data-basis-set]', (b) => b.addEventListener('click', () => { basis = b.dataset.basisSet; dash.setParams({}); }));
 each('#iv-fit', (c) => c.addEventListener('change', () => dash.setParams({fit: !c.checked})));
 each('[data-set]', (b) => b.addEventListener('click', () => dash.setParams({view: b.dataset.set})));
 each('[data-lang-set]', (b) => b.addEventListener('click', () => {
@@ -384,6 +438,7 @@ dash.onData(() => {
     e.hidden = (view && !view.split(' ').includes(p.view)) || (src && !src.split(' ').includes(p.source)) || false;
   });
   each('[data-source-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.sourceSet === p.source)));
+  each('[data-basis-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.basisSet === basis)));
   each('[data-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.set === p.view)));
   each('#iv-fit', (c) => { c.checked = !p.fit; });
 });

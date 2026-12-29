@@ -74,7 +74,26 @@ page-layout: full
     <p class="iv-note" id="note-2023-person" data-src="person" hidden><span class="en" lang="en">In 2023, average equivalised income rose <span data-draw="nom23">—</span> in nominal terms and average consumer prices rose <span data-draw="cpi23">—</span>, which gives a real increase of <span data-draw="real23">—</span>. Read such a large one-year jump with care: when inflation is high, the timing of income within the year and the choice of price index matter a lot.</span><span class="tr" lang="tr">2023’te ortalama eşdeğer fert geliri nominal olarak <span data-draw="nom23">—</span>, yıllık ortalama TÜFE ise <span data-draw="cpi23">—</span> arttı. Buna göre reel artış <span data-draw="real23">—</span> oldu. Tek yılda bu kadar büyük bir artışı ihtiyatla yorumlamak gerekir: Yüksek enflasyonda gelirin yıl içinde ne zaman elde edildiği ve hangi fiyat endeksinin kullanıldığı sonucu önemli ölçüde etkiler.</span></p>
     <p class="iv-note" id="note-2023-wid" data-src="wid" hidden><span class="en" lang="en">The 2023 jump depends heavily on the price index. Average real income per adult rose <span data-draw="real23">—</span> with consumer prices, which this page uses, but only <span data-draw="own23">—</span> with WID’s own price index.</span><span class="tr" lang="tr">2023’teki artış, kullanılan fiyat endeksine çok duyarlıdır. Yetişkin başına ortalama reel gelir, bu sayfada kullandığım TÜFE ile <span data-draw="real23">—</span>, WID’in kendi fiyat endeksiyle ise yalnızca <span data-draw="own23">—</span> arttı.</span></p>
   </section>
+  <section class="iv-card iv-mid" id="match-card">
+    <h2 class="iv-h" id="match-title"><span class="en" lang="en">Which country’s average income is closest to each group’s?</span><span class="tr" lang="tr">Her gelir grubuna en yakın ülke hangisi?</span></h2>
+    <p class="iv-note iv-unit" data-draw="matchUnit">—</p>
+    <div class="iv-seg" role="group" aria-label="Income measure" data-aria-en="Income measure" data-aria-tr="Gelir ölçüsü">
+      <button type="button" data-basis-set="adult" aria-pressed="true"><span class="en" lang="en">Per adult</span><span class="tr" lang="tr">Yetişkin başına</span></button>
+      <button type="button" data-basis-set="person" aria-pressed="false"><span class="en" lang="en">Per person</span><span class="tr" lang="tr">Kişi başına</span></button>
+    </div>
+    <p class="iv-midlead" data-draw="matchLead" aria-live="polite">—</p>
+    <div class="iv-key iv-matchkey"><span><i class="iv-then"></i>2005</span><span><i></i>2025</span></div>
+    <div data-draw="match"></div>
+    <p class="iv-note"><span class="en" lang="en">Each row compares the average income of one 5% group of adults in Türkiye with the average income in other countries. Purchasing power parity (PPP) adjusts for what money buys in each country, so the amounts are higher than the market-rate dollars elsewhere on this page.<span class="iv-wide"> The dots use a scale on which each line multiplies income by ten.</span></span><span class="tr" lang="tr">Her satır, Türkiye’deki %5’lik bir yetişkin grubunun ortalama gelirini diğer ülkelerdeki ortalama gelirle karşılaştırır. Satın alma gücü paritesi (PPP) paranın her ülkede ne kadar mal ve hizmet aldığını hesaba katar. Bu yüzden tutarlar, sayfanın diğer bölümlerindeki piyasa kuruyla hesaplanan dolarlardan yüksektir.<span class="iv-wide"> Noktaların ölçeğinde her çizgi geliri on katına çıkarır.</span></span></p>
+    <p class="iv-note iv-key-note" data-draw="matchBasis" aria-live="polite">—</p>
+    <p class="iv-note" data-draw="matchPrices">—</p>
+    <p class="iv-note"><span class="en" lang="en">Source: World Inequality Database, whatever source you choose above. It scales incomes to national income, which also includes company profits and public services, so the amounts are higher than what people take home. The country averages equal national income, but the split between groups leaves out who benefits from services such as education and health care. Read the lowest groups with extra care: surveys measure very low incomes poorly.</span><span class="tr" lang="tr">Kaynak: Yukarıda hangi kaynağı seçerseniz seçin, burada Dünya Eşitsizlik Veritabanı (WID) verilerini kullanıyorum. WID gelirleri, şirket kârlarını ve kamu hizmetlerini de içeren milli gelire göre ölçekler. Bu yüzden tutarlar insanların eline geçen paradan yüksektir. Ülke ortalamaları milli gelire eşittir, ama gruplar arasındaki dağılım eğitim ve sağlık gibi hizmetlerden kimin yararlandığını göstermez. En düşük gelirli grupları daha da dikkatli okuyun: Anketler çok düşük gelirleri iyi ölçemez.</span></p>
+  </section>
   <div class="iv-more">
+    <details id="match-near"><summary><span class="en" lang="en">Other countries that fit each group almost as well</span><span class="tr" lang="tr">Her gruba neredeyse aynı ölçüde yakın diğer ülkeler</span></summary>
+      <p class="iv-note iv-unit"><span class="en" lang="en">Up to four more countries with an average within 5% of the group’s income.</span><span class="tr" lang="tr">Ortalaması grubun gelirinden en fazla %5 farklı olan, en çok dört ülke daha.</span></p>
+      <div class="iv-scroll"><table class="iv-table iv-near"><thead><tr><th><span class="en" lang="en">Group</span><span class="tr" lang="tr">Grup</span></th><th>2005</th><th>2025</th></tr></thead><tbody data-draw="matchNear"></tbody></table></div>
+    </details>
     <details id="numbers"><summary><span class="en" lang="en">All 20 groups in this comparison</span><span class="tr" lang="tr">Bu karşılaştırmadaki 20 grubun tamamı</span></summary>
       <p class="iv-note iv-unit" data-draw="tableUnit">—</p>
       <p class="iv-note iv-swipe" hidden><span class="en" lang="en">Scroll the table sideways to see all columns.</span><span class="tr" lang="tr">Tüm sütunları görmek için tabloyu yana kaydırın.</span></p>
@@ -99,6 +118,12 @@ page-layout: full
         <li>WID publishes the average income within each percentile, not the median itself. I estimate the median as the midpoint of the two percentile averages on either side of the middle.</li>
         <li>WID publishes real incomes using its own national price index. This page turns them back into current TL with that index, then applies the same consumer prices as for TÜİK. From 2002 to <span data-draw="widLast">—</span>, average real income per adult rises <span data-draw="ownLong">—</span> with WID’s own index and <span data-draw="cpiLong">—</span> with consumer prices. The gap does not go the same way every year.</li>
       </ul>
+      <h3 class="iv-h3">Country comparison</h3>
+      <ul>
+        <li>For each group I pick the country whose average income is closest in percentage terms. Income per person is income per adult times the share of people aged 20 or over in the population. Both sides use WID’s post-tax disposable income, 2025 prices and 2025 purchasing power parities.</li>
+        <li>I compare with <span data-draw="matchCount">—</span> countries. Each has at least a million people, and its WID average is consistent with the World Bank’s GDP per person. I leave a country out if the ratio of the two is more than about 20–25% away from the typical one in 2005 or 2025, or if the World Bank has no figure. That removes North Korea, Venezuela, Taiwan, Ireland and Kuwait, among others.</li>
+        <li>A match says that the averages are close. It does not say that people in that group live like people in that country.</li>
+      </ul>
       <h3 class="iv-h3">Both sources</h3>
       <ul>
         <li>A group does not hold the same people or households from year to year.</li>
@@ -118,6 +143,10 @@ page-layout: full
 <li>WID %5’lik grupları değil, yüzdelik dilimleri yayımlar. Buradaki her grup, beş yüzdelik dilimin ortalamasıdır.</li>
 <li>WID medyanın kendisini değil, her yüzdelik dilimin ortalama gelirini yayımlar. Medyanı, ortanın iki yanındaki yüzdelik dilimlerin ortalama gelirlerinin aritmetik ortalamasını alarak tahmin ettim.</li>
 <li>WID reel gelirleri kendi ulusal fiyat endeksiyle yayımlar. Bu sayfa gelirleri o endeksle cari TL’ye çevirir, sonra TÜİK için kullandığım tüketici fiyatlarını uygular. 2002–<span data-draw="widLast">—</span> döneminde yetişkin başına ortalama reel gelir, WID’in kendi endeksiyle <span data-draw="ownLong">—</span>, TÜFE ile <span data-draw="cpiLong">—</span> arttı. Aradaki farkın yönü yıldan yıla değişebiliyor.</li></ul>
+<h3 class="iv-h3">Ülke karşılaştırması</h3>
+<ul><li>Her grup için, ortalama geliri yüzde olarak en yakın ülkeyi seçiyorum. Kişi başına gelir, yetişkin başına gelirin 20 yaş ve üstünün nüfustaki payıyla çarpımıdır. İki tarafta da WID’in vergi sonrası kullanılabilir gelirini, 2025 fiyatlarını ve 2025 satın alma gücü paritelerini kullanıyorum.</li>
+<li>Karşılaştırmada <span data-draw="matchCount">—</span> ülke var. Her birinin nüfusu en az bir milyon ve WID ortalaması Dünya Bankası’nın kişi başına GSYH verisiyle tutarlı. İkisinin oranı 2005’te veya 2025’te tipik orandan yaklaşık %20–25’ten fazla sapıyorsa ya da Dünya Bankası verisi yoksa ülkeyi dışarıda bırakıyorum. Bu kural Kuzey Kore, Venezuela, Tayvan, İrlanda ve Kuveyt gibi ülkeleri eliyor.</li>
+<li>Eşleşme, ortalamaların yakın olduğunu söyler. O gruptaki insanların o ülkedeki insanlar gibi yaşadığını söylemez.</li></ul>
 <h3 class="iv-h3">Her iki kaynak</h3>
 <ul><li>Bir grupta her yıl aynı kişiler veya haneler yer almaz.</li>
 <li>Reel TL, gelirleri Türkiye’nin yıllık ortalama tüketici fiyat endeksiyle düzeltir.</li>
