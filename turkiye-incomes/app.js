@@ -356,7 +356,7 @@ const groupName = (g) => g === 20 ? (TR() ? 'En yüksek %5' : 'Top 5%') : g === 
 let basis = 'adult'; // or 'person'
 const matched = (year, g) => { const r = dash.data('match').data.find((d) => d.basis === basis && +d.year === year && +d.vigintile === g); return {...r, income: +r.income, average: +r.country_income, poorer: +r.poorer_countries, all: +r.countries}; };
 const groups20 = d3.range(20, 0, -1);
-const spot = (v) => (Math.log10(v / 200) / Math.log10(500000 / 200)) * 100;
+const spot = (v) => (Math.log10(v / 120) / Math.log10(500000 / 120)) * 100;
 dash.draw('match', (el) => {
   const cell = (r) => {
     const name = r.place === 'match' ? country(r.country) : r.place === 'above' ? (TR() ? 'Her ülkenin üstünde' : 'Above every country') : (TR() ? 'Her ülkenin altında' : 'Below every country');
