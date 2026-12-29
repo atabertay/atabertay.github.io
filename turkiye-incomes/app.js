@@ -353,18 +353,20 @@ const country = (code) => {
 };
 const ppp = (v) => '$' + num(v);
 const groupName = (g) => g === 20 ? (TR() ? 'En yüksek %5' : 'Top 5%') : g === 1 ? (TR() ? 'En düşük %5' : 'Bottom 5%') : TR() ? `%${g * 5 - 5}–${g * 5}` : `${g * 5 - 5}–${g * 5}%`;
-const matched = (year, g) => { const r = dash.data('match').data.find((d) => +d.year === year && +d.vigintile === g); return {...r, income: +r.income, average: +r.country_income, poorer: +r.poorer_countries, all: +r.countries}; };
+let basis = 'adult'; // or 'person'
+const matched = (year, g) => { const r = dash.data('match').data.find((d) => d.basis === basis && +d.year === year && +d.vigintile === g); return {...r, income: +r.income, average: +r.country_income, poorer: +r.poorer_countries, all: +r.countries}; };
 const groups20 = d3.range(20, 0, -1);
 const spot = (v) => (Math.log10(v / 200) / Math.log10(500000 / 200)) * 100;
 dash.draw('match', (el) => {
   const cell = (r) => {
     const name = r.place === 'match' ? country(r.country) : r.place === 'above' ? (TR() ? 'Her ülkenin üstünde' : 'Above every country') : (TR() ? 'Her ülkenin altında' : 'Below every country');
-    const more = r.place === 'match' ? (TR() ? `geçtiği ülke: ${r.poorer}/${r.all}` : `higher than ${r.poorer} of ${r.all} countries`)
+    const own = `${TR() ? 'Türkiye’deki grup' : 'Group in Türkiye'}: ${ppp(r.income)}`;
+    const more = r.place === 'match' ? (TR() ? `geçtiği ülke: ${r.poorer}/${r.all}` : `above ${r.poorer} of ${r.all} countries`)
       : `${r.place === 'above' ? (TR() ? 'en yüksek' : 'highest') : (TR() ? 'en düşük' : 'lowest')}: ${country(r.country)}, ${ppp(r.average)}`;
-    return `<td class="iv-m${r.place === 'match' ? '' : ' iv-off'}"><b>${name}</b><span>${ppp(r.income)}</span><small>${more}</small></td>`;
+    return `<td class="iv-m${r.place === 'match' ? '' : ' iv-off'}"><b>${name}</b>${r.place === 'match' ? `<span>${ppp(r.average)}</span>` : ''}<small>${own}</small><small>${more}</small></td>`;
   };
-  const ticks = [1000, 10000, 100000];
-  el.innerHTML = `<table class="iv-match"><thead><tr><th scope="col">${TR() ? 'Gelir grubu' : 'Income group'}</th><th scope="col">2005</th><th class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<i style="left:${spot(v)}%">${ppp(v)}</i>`).join('')}</div></th><th scope="col">2025</th></tr></thead><tbody>${groups20.map((g) => {
+  const ticks = [1000, 10000, 100000], closest = `<small>${TR() ? 'En yakın ülke ve ortalaması' : 'Closest country and its average'}</small>`;
+  el.innerHTML = `<table class="iv-match"><thead><tr><th scope="col">${TR() ? 'Gelir grubu' : 'Income group'}</th><th scope="col">2005${closest}</th><th class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<i style="left:${spot(v)}%">${ppp(v)}</i>`).join('')}</div></th><th scope="col">2025${closest}</th></tr></thead><tbody>${groups20.map((g) => {
     const a = matched(2005, g), b = matched(2025, g), x = spot(a.income), y = spot(b.income);
     return `<tr><th scope="row">${groupName(g)}</th>${cell(a)}<td class="iv-track" aria-hidden="true"><div>${ticks.map((v) => `<u style="left:${spot(v)}%"></u>`).join('')}<s style="left:${Math.min(x, y)}%;width:${Math.abs(y - x)}%"></s><em class="iv-then" style="left:${x}%"></em><em style="left:${y}%"></em></div></td>${cell(b)}</tr>`;
   }).join('')}</tbody></table>`;
@@ -373,6 +375,12 @@ dash.draw('matchLead', (el) => {
   const g = 11, a = matched(2005, g), b = matched(2025, g);
   el.innerHTML = TR() ? `2005’te ortanın hemen üstündeki grubun (%50–55) ortalama geliri <b>${country(a.country)}</b> ortalamasına en yakındı ve ${a.all} ülkenin ${a.poorer} tanesinin ortalamasını geçiyordu. 2025’te en yakın ülke <b>${country(b.country)}</b>, geçilen ülke sayısı ise ${b.poorer}.`
     : `In 2005, the average income of the group just above the middle (50–55%) was closest to the average in <b>${country(a.country)}</b>, and it was higher than the average in ${a.poorer} of ${a.all} countries. In 2025 the closest country is <b>${country(b.country)}</b>, and the count is ${b.poorer}.`;
+});
+dash.draw('matchUnit', (el) => { el.textContent = TR() ? `${basis === 'adult' ? 'Yetişkin' : 'Kişi'} başına yıllık gelir, satın alma gücüne göre düzeltilmiş ABD doları (PPP), 2025 fiyatlarıyla` : `Yearly income per ${basis}, US dollars adjusted for purchasing power (PPP), 2025 prices`; });
+dash.draw('matchBasis', (el) => {
+  el.textContent = basis === 'adult'
+    ? (TR() ? 'Bu görünüm geliri 20 yaş ve üstündeki yetişkinlere böler. Çocuklar hesaba girmediği için genç nüfuslu ülkeler, kişi başına hesaba göre daha zengin görünür.' : 'This view divides income by adults aged 20 or over. It leaves out children, so countries with young populations look richer than they do per person.')
+    : (TR() ? 'Bu görünüm geliri çocuklar dahil herkese böler. WID grup bazında çocuk sayısı yayımlamadığı için her gruba Türkiye’nin ortalama yetişkin payını uyguladım. Yoksul hanelerde genelde daha çok çocuk olduğundan, en düşük grupların geliri muhtemelen burada gösterilenden de düşüktür.' : 'This view divides income by everyone, children included. WID does not publish the number of children by group, so I apply Türkiye’s average share of adults to every group. Poorer households usually have more children, so the lowest groups’ incomes are probably even lower than shown.');
 });
 dash.draw('matchCount', (el) => { el.textContent = matched(2025, 1).all; });
 dash.draw('matchNear', (el) => {
@@ -397,6 +405,7 @@ each('[data-source-set]', (b) => b.addEventListener('click', () => {
   stop();
   dash.setParams({source, base, year: Math.min(lastYear(source), Math.max(p.year, minYear(base, source)))});
 }));
+each('[data-basis-set]', (b) => b.addEventListener('click', () => { basis = b.dataset.basisSet; dash.setParams({}); }));
 each('#iv-fit', (c) => c.addEventListener('change', () => dash.setParams({fit: !c.checked})));
 each('[data-set]', (b) => b.addEventListener('click', () => dash.setParams({view: b.dataset.set})));
 each('[data-lang-set]', (b) => b.addEventListener('click', () => {
@@ -420,6 +429,7 @@ dash.onData(() => {
     e.hidden = (view && !view.split(' ').includes(p.view)) || (src && !src.split(' ').includes(p.source)) || false;
   });
   each('[data-source-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.sourceSet === p.source)));
+  each('[data-basis-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.basisSet === basis)));
   each('[data-set]', (b) => b.setAttribute('aria-pressed', String(b.dataset.set === p.view)));
   each('#iv-fit', (c) => { c.checked = !p.fit; });
 });

@@ -91,3 +91,5 @@ body:not(.iv-tr) .iv .tr,body:not(.iv-tr) .iv-credit .tr,body.iv-tr .iv .en,body
 .iv-key.iv-matchkey i.iv-then{background:#fff}
 .iv-table.iv-near td:not(:first-child),.iv-table.iv-near th{text-align:left;white-space:normal}
 @media (max-width:760px){.iv-wide,.iv-match .iv-track,.iv-matchkey{display:none}.iv-match th,.iv-match td{padding:7px 5px;vertical-align:top}.iv-m b{display:block;margin:0}.iv-match tbody th{font-size:13px;white-space:normal;width:22%}.iv-m{width:39%}}
+.iv-match thead small{display:block;font-weight:400;font-size:12.5px}
+@media (max-width:760px){.iv-m span{display:block}}

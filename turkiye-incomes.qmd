@@ -76,10 +76,16 @@ page-layout: full
   </section>
   <section class="iv-card iv-mid" id="match-card">
     <h2 class="iv-h" id="match-title"><span class="en" lang="en">Which country has the same average income as each group?</span><span class="tr" lang="tr">Her gelir grubu hangi ülkenin ortalamasına denk?</span></h2>
-    <p class="iv-midlead" data-draw="matchLead">—</p>
+    <p class="iv-note iv-unit" data-draw="matchUnit">—</p>
+    <div class="iv-seg" role="group" aria-label="Income measure" data-aria-en="Income measure" data-aria-tr="Gelir ölçüsü">
+      <button type="button" data-basis-set="adult" aria-pressed="true"><span class="en" lang="en">Per adult</span><span class="tr" lang="tr">Yetişkin başına</span></button>
+      <button type="button" data-basis-set="person" aria-pressed="false"><span class="en" lang="en">Per person</span><span class="tr" lang="tr">Kişi başına</span></button>
+    </div>
+    <p class="iv-midlead" data-draw="matchLead" aria-live="polite">—</p>
     <div class="iv-key iv-matchkey"><span><i class="iv-then"></i>2005</span><span><i></i>2025</span></div>
     <div data-draw="match"></div>
-    <p class="iv-note"><span class="en" lang="en">Each row compares the average income of one 5% group of adults in Türkiye with the average income per adult in other countries. Amounts are US dollars a year at 2025 prices, adjusted for what money buys in each country (purchasing power parity). They are therefore higher than the market-rate dollars elsewhere on this page.<span class="iv-wide"> The dots use a scale on which each line multiplies income by ten.</span></span><span class="tr" lang="tr">Her satır, Türkiye’deki %5’lik bir yetişkin grubunun ortalama gelirini diğer ülkelerdeki yetişkin başına ortalama gelirle karşılaştırır. Tutarlar 2025 fiyatlarıyla yıllık ABD dolarıdır ve paranın her ülkedeki satın alma gücüne göre düzeltilmiştir (satın alma gücü paritesi). Bu yüzden sayfanın diğer bölümlerindeki piyasa kuruyla hesaplanan dolarlardan yüksektir.<span class="iv-wide"> Noktaların ölçeğinde her çizgi geliri on katına çıkarır.</span></span></p>
+    <p class="iv-note"><span class="en" lang="en">Each row compares the average income of one 5% group of adults in Türkiye with the average income in other countries. Purchasing power parity (PPP) adjusts for what money buys in each country, so the amounts are higher than the market-rate dollars elsewhere on this page.<span class="iv-wide"> The dots use a scale on which each line multiplies income by ten.</span></span><span class="tr" lang="tr">Her satır, Türkiye’deki %5’lik bir yetişkin grubunun ortalama gelirini diğer ülkelerdeki ortalama gelirle karşılaştırır. Satın alma gücü paritesi (PPP) paranın her ülkede ne kadar mal ve hizmet aldığını hesaba katar. Bu yüzden tutarlar, sayfanın diğer bölümlerindeki piyasa kuruyla hesaplanan dolarlardan yüksektir.<span class="iv-wide"> Noktaların ölçeğinde her çizgi geliri on katına çıkarır.</span></span></p>
+    <p class="iv-note iv-key-note" data-draw="matchBasis" aria-live="polite">—</p>
     <p class="iv-note"><span class="en" lang="en">Source: World Inequality Database, whatever source you choose above. It scales incomes to national income, which also includes company profits and public services, so the amounts are higher than what people take home. Read the lowest groups with extra care: surveys measure very low incomes poorly.</span><span class="tr" lang="tr">Kaynak: Yukarıda hangi kaynağı seçerseniz seçin, burada Dünya Eşitsizlik Veritabanı (WID) verilerini kullanıyorum. WID gelirleri, şirket kârlarını ve kamu hizmetlerini de içeren milli gelire göre ölçekler. Bu yüzden tutarlar insanların eline geçen paradan yüksektir. En düşük gelirli grupları daha da dikkatli okuyun: Anketler çok düşük gelirleri iyi ölçemez.</span></p>
   </section>
   <div class="iv-more">
@@ -113,7 +119,7 @@ page-layout: full
       </ul>
       <h3 class="iv-h3">Country comparison</h3>
       <ul>
-        <li>For each group I pick the country whose average income per adult is closest in percentage terms. Both sides use WID’s post-tax disposable income, 2025 prices and 2025 purchasing power parities.</li>
+        <li>For each group I pick the country whose average income is closest in percentage terms. Income per person is income per adult times the share of people aged 20 or over in the population. Both sides use WID’s post-tax disposable income, 2025 prices and 2025 purchasing power parities.</li>
         <li>I compare with <span data-draw="matchCount">—</span> countries. Each has at least a million people, and its WID average is consistent with the World Bank’s GDP per person. I leave a country out if the ratio of the two is more than about 20–25% away from the typical one in 2005 or 2025, or if the World Bank has no figure. That removes North Korea, Venezuela, Taiwan, Ireland and Kuwait, among others.</li>
         <li>A match says that the averages are close. It does not say that people in that group live like people in that country.</li>
       </ul>
@@ -137,7 +143,7 @@ page-layout: full
 <li>WID medyanın kendisini değil, her yüzdelik dilimin ortalama gelirini yayımlar. Medyanı, ortanın iki yanındaki yüzdelik dilimlerin ortalama gelirlerinin aritmetik ortalamasını alarak tahmin ettim.</li>
 <li>WID reel gelirleri kendi ulusal fiyat endeksiyle yayımlar. Bu sayfa gelirleri o endeksle cari TL’ye çevirir, sonra TÜİK için kullandığım tüketici fiyatlarını uygular. 2002–<span data-draw="widLast">—</span> döneminde yetişkin başına ortalama reel gelir, WID’in kendi endeksiyle <span data-draw="ownLong">—</span>, TÜFE ile <span data-draw="cpiLong">—</span> arttı. Aradaki farkın yönü yıldan yıla değişebiliyor.</li></ul>
 <h3 class="iv-h3">Ülke karşılaştırması</h3>
-<ul><li>Her grup için, yetişkin başına ortalama geliri yüzde olarak en yakın ülkeyi seçiyorum. İki tarafta da WID’in vergi sonrası kullanılabilir gelirini, 2025 fiyatlarını ve 2025 satın alma gücü paritelerini kullanıyorum.</li>
+<ul><li>Her grup için, ortalama geliri yüzde olarak en yakın ülkeyi seçiyorum. Kişi başına gelir, yetişkin başına gelirin 20 yaş ve üstünün nüfustaki payıyla çarpımıdır. İki tarafta da WID’in vergi sonrası kullanılabilir gelirini, 2025 fiyatlarını ve 2025 satın alma gücü paritelerini kullanıyorum.</li>
 <li>Karşılaştırmada <span data-draw="matchCount">—</span> ülke var. Her birinin nüfusu en az bir milyon ve WID ortalaması Dünya Bankası’nın kişi başına GSYH verisiyle tutarlı. İkisinin oranı 2005’te veya 2025’te tipik orandan yaklaşık %20–25’ten fazla sapıyorsa ya da Dünya Bankası verisi yoksa ülkeyi dışarıda bırakıyorum. Bu kural Kuzey Kore, Venezuela, Tayvan, İrlanda ve Kuveyt gibi ülkeleri eliyor.</li>
 <li>Eşleşme, ortalamaların yakın olduğunu söyler. O gruptaki insanların o ülkedeki insanlar gibi yaşadığını söylemez.</li></ul>
 <h3 class="iv-h3">Her iki kaynak</h3>

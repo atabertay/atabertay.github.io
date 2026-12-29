@@ -3,6 +3,9 @@
 name: Update country match
 on:
   workflow_dispatch:
+  push:
+    branches: [income-twins]
+    paths: ['scripts/update_country_match.py']
 permissions:
   contents: write
   actions: write
